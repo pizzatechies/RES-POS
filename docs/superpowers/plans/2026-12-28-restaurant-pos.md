@@ -30,13 +30,13 @@ Pizza Technologies" and the link. Restaurant screens appear only when `settings.
 - `server/sales.ts`: `checkout(app, auth, input, staff, checkOnly?, bill?: Bill)`; `record` also uses ingredients and calls `applySale`.
 
 ## Tasks
-- [ ] 1. Identity (name, app id, port 4690, data folder) and the v2 schema on top of v1. Tests: a v1 database opens and keeps its sales.
-- [ ] 2. Business type, roles, first start and sample menu. Tests: a supermarket sees nothing new; a restaurant gets tables, stations, waiter and cook.
-- [ ] 3. `priceCart` with service charge; choices and recipes in `checkout`, `record` and `refund`. Tests: extras priced by the server, required choices enforced, ingredients leave and return, service taxed under its own label.
-- [ ] 4. `orders.ts` and its routes. Tests: review focus 1, 2 and 4, move, merge, cancel with permission.
-- [ ] 5. `kitchen.ts`, station printers, counter orders. Tests: review focus 5, cancelled items reach the kitchen, a repeat does not print twice.
-- [ ] 6. Paying an order: whole, by item, evenly, tips, from a connected till, with eTIMS. Tests: review focus 3, tip in the drawer count, a till pays a table.
-- [ ] 7. Look: palette, type, shell. `Shelf.tsx` shared by till and order.
-- [ ] 8. `Tables.tsx`, `Order.tsx`, `Pay.tsx`, `Kitchen.tsx`, settings for tables, kitchen and service, product form. Browser tests with screenshots.
-- [ ] 9. Reports, translations, desktop smoke check, installers workflow, README.
+- [x] 1. Identity (name, app id, port 4690, data folder) and the v2 schema on top of v1. Tests: a v1 database opens and keeps its sales.
+- [x] 2. Business type, roles, first start and sample menu. Tests: a supermarket sees nothing new; a restaurant gets tables, stations, waiter and cook.
+- [x] 3. `priceCart` with service charge; choices and recipes in `checkout`, `record` and `refund`. Tests: extras priced by the server, required choices enforced, ingredients leave and return, service taxed under its own label.
+- [x] 4. `orders.ts` and its routes. Tests: review focus 1, 2 and 4, move, merge, cancel with permission.
+- [x] 5. `kitchen.ts`, station printers, counter orders. Tests: review focus 5, cancelled items reach the kitchen, a repeat does not print twice.
+- [x] 6. Paying an order: whole, by item, evenly, tips, from a connected till, with eTIMS. Tests: review focus 3, tip in the drawer count, a till pays a table.
+- [x] 7. Look: palette, type, shell. `Shelf.tsx` shared by till and order.
+- [x] 8. `Tables.tsx`, `Order.tsx`, `Pay.tsx`, `Kitchen.tsx`, settings for tables, kitchen and service, product form. Browser tests with screenshots.
+- [x] 9. Reports, translations, desktop smoke check, installers workflow, README.
 - [ ] 10. 10,000,000 product measurement, review, push, installers built on all three systems.

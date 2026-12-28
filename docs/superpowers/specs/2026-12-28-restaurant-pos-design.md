@@ -49,3 +49,5 @@ Automatic M-Pesa requests, online booking, delivery-app links, code-signing cert
 - *(builder's call)* Counter sales with kitchen items get an order number and appear in the kitchen.
 - *(builder's call)* Kitchen printers are network or cable receipt printers. A USB printer installed on the computer prints
   receipts, not kitchen tickets.
+- *(builder's call)* A station can work from paper only. Its food then counts as served once sent, and changes made within the hour
+  are still printed. Paid orders nobody marked as handed over are cleared after 12 hours.
