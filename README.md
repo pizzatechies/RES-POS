@@ -1,4 +1,4 @@
-# Pizza POS
+# Pizza RES-POS
 
 Supermarket point of sale for Windows, Linux and macOS, by [Pizza Technologies](https://pizzatechnologies.dpdns.org).
 
@@ -10,7 +10,7 @@ Installers are built by the "Test and build installers" workflow in the **Action
 
 | System | File | First time you open it |
 | --- | --- | --- |
-| Windows 10 or later | `Pizza-POS-…-windows-setup.exe` | Windows shows "Windows protected your PC". Choose **More info**, then **Run anyway**. |
+| Windows 10 or later | `Pizza-RES-POS-…-windows-setup.exe` | Windows shows "Windows protected your PC". Choose **More info**, then **Run anyway**. |
 | macOS 13 or later | `…-mac-universal.dmg` (Intel and Apple chips) | macOS blocks it once. Open **System Settings, Privacy & Security**, then **Open Anyway**. |
 | Linux | `.deb` (Debian, Ubuntu, Mint) or `.AppImage` (others) | Mark the AppImage as executable. |
 
@@ -21,7 +21,7 @@ On first start choose **Yes, this is the shop computer**, pick the country, and 
 ## More tills, phones and tablets
 
 1. On the shop computer: **Settings, Tills and phones**, turn on **Let other devices in the shop connect**, then **Connect a till**.
-2. On the new computer: install Pizza POS, choose **No, join a shop that is already set up**, and type the address and code.
+2. On the new computer: install Pizza RES-POS, choose **No, join a shop that is already set up**, and type the address and code.
 
 Each till keeps its own copy. If the shop computer or network is off, tills keep selling and send their sales when it returns. Selling on credit, spending points, refunds and reports need the shop computer. Phones and tablets open the same address in a browser and need the shop computer on.
 
@@ -51,7 +51,7 @@ Scanners that only offer the USB "HID POS" or "OPOS" mode have to be switched to
 
 ## Points
 
-Pizza POS can keep the points itself, or use the supermarket's existing system: **Settings, Points, Another points system**. The other system needs a web API that can look up a card, add points and use points. Enter its address, key and paths, then **Test the connection**. `{{card}}`, `{{points}}`, `{{amount}}` and `{{receipt}}` are filled in. Points earned during an outage are queued and sent later, each with an `Idempotency-Key` so a repeat can be ignored.
+Pizza RES-POS can keep the points itself, or use the supermarket's existing system: **Settings, Points, Another points system**. The other system needs a web API that can look up a card, add points and use points. Enter its address, key and paths, then **Test the connection**. `{{card}}`, `{{points}}`, `{{amount}}` and `{{receipt}}` are filled in. Points earned during an outage are queued and sent later, each with an `Idempotency-Key` so a repeat can be ignored.
 
 ## KRA eTIMS receipts (Kenya)
 
@@ -84,7 +84,7 @@ Needs Node 22.18 or later.
 ```bash
 npm ci
 npm run build
-npm start          # http://127.0.0.1:4590, data in ./data
+npm start          # http://127.0.0.1:4690, data in ./data
 npm test           # engine, eTIMS (simulated KRA server), tills, points, import
 npm run test:browser
 npm run bench 1000000

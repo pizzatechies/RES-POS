@@ -102,7 +102,7 @@ export class Etims {
       await this.call('item', {
         itemCd: k.code, itemClsCd: k.cls || this.cfg.itemClass, itemTyCd: k.type, itemNm: p.name.slice(0, 200), itemStdNm: null, orgnNatCd: k.origin, pkgUnitCd: k.pkg, qtyUnitCd: k.unit, taxTyCd: p.tax,
         btchNo: null, bcd: codesOf(this.app, p.id)[0]?.slice(0, 20) ?? null, dftPrc: p.price / 100, grpPrcL1: null, grpPrcL2: null, grpPrcL3: null, grpPrcL4: null, grpPrcL5: null, addInfo: null, sftyQty: null,
-        isrcAplcbYn: 'N', useYn: 'Y', ...by('POS', 'Pizza POS'),
+        isrcAplcbYn: 'N', useYn: 'Y', ...by('POS', 'Pizza RES-POS'),
       });
     } catch (e) {
       if (!(e instanceof KraError) || e.code !== '994') throw e; // 994: KRA already has this item.
@@ -209,10 +209,12 @@ export class Etims {
       return { product_id: p.id, name: p.name, price: l.cost ?? p.cost, qty: Math.abs(l.qty), gross: total, discount: 0, tax_code: p.tax, tax: Math.round((total * rate) / (100 + rate)), total };
     });
     const type = sale ? (sale.kind === 'refund' ? '03' : '11') : job.type, items: Row[] = [];
-    for (const i of lines) {
+    for (const i of [...lines]) {
       const k = await this.register(i.product_id), qty = Math.max(0.01, Number((i.qty / 1000).toFixed(2)));
+      if (k.type === '3') { lines.splice(lines.indexOf(i), 1); continue; } // A service, such as a service charge, is never in stock.
       items.push({ itemSeq: items.length + 1, itemCd: k.code, itemClsCd: k.cls, itemNm: i.name.slice(0, 200), bcd: null, pkgUnitCd: k.pkg, pkg: qty, qtyUnitCd: k.unit, qty, itemExprDt: null, prc: amt(i.price), splyAmt: amt(i.gross), totDcAmt: amt(i.discount), taxblAmt: amt(this.cfg.taxable === 'net' ? i.total - i.tax : i.total), taxTyCd: i.tax_code, taxAmt: amt(i.tax), totAmt: amt(i.total) });
     }
+    if (!items.length) return;
     const sum = (k: string) => Number(items.reduce((a, i) => a + i[k], 0).toFixed(2)), who = by('POS', sale?.staff_name ?? job.staff ?? 'POS');
     for (let step = 1; ; step *= 2) {
       const again = job.sarNo !== undefined;

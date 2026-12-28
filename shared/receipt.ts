@@ -1,4 +1,4 @@
-import type { Settings } from './settings.ts';
+import { ORDER_KINDS, type OrderKind, type Settings } from './settings.ts';
 import { money, plainMoney, qtyText, type MoneyStyle } from './format.ts';
 
 type Row = Record<string, any>;
@@ -28,11 +28,16 @@ export function buildReceipt(sale: Row, s: Settings, t: (en: string) => string, 
   if (signed && sale.sig.qr.includes('etims-sbx')) text('KRA TEST SERVER, NOT VALID FOR TAX', { bold: true });
   if (refund && sale.original) text(sale.original.sig ? `ORIGINAL CU INVOICE NO: ${sale.original.sig.cuId}/${sale.original.sig.rcptNo}` : `${t('Refund of')} ${sale.original.no}`);
   text(s.receipt.header);
+  const d = sale.dining;
+  if (d) row(d.kind === 'table' ? `${t('Table')} ${d.table}` : t(ORDER_KINDS[d.kind as OrderKind]), `${t('Order')} ${d.no}`, d.kind === 'counter' ? { bold: true, size: 'big' } : {});
+  if (d?.name && d.name !== sale.customer_name) row(t('Name'), d.name);
+  if (d?.address) text([d.address, d.phone].filter(Boolean).join('\n'));
   if (sale.buyer_pin) row(t('Buyer PIN'), sale.buyer_pin);
   if (sale.customer_name) row(t('Customer'), sale.customer_name);
   out.push({ k: 'rule' });
   for (const i of sale.items) {
     out.push({ k: 'text', v: i.name });
+    for (const m of i.mods ?? []) out.push({ k: 'text', v: `  + ${m.name}` });
     row(`${qtyText(sign * i.qty)}${i.unit ? ` ${i.unit}` : ''} x ${amt(i.price)}`, `${amt(sign * i.gross)}${s.taxes.length > 1 ? ` ${i.tax_code}` : ''}`);
     if (i.discount) row(`  ${t('Discount')}`, amt(-sign * i.discount));
   }
@@ -41,9 +46,11 @@ export function buildReceipt(sale: Row, s: Settings, t: (en: string) => string, 
   if (sale.tax) { row(t('Before tax'), amt(sign * (sale.total - sale.tax))); row(t('Tax'), amt(sign * sale.tax)); }
   if (sale.rounding) row(t('Rounding'), amt(sign * sale.rounding));
   row(t('Total'), money(sign * (sale.total + sale.rounding), m), { bold: true, size: 'big' });
+  const cashTip = sale.tip && sale.tip_kind === 'cash' ? sale.tip : 0;
+  if (sale.tip) row(t('Tip'), amt(sale.tip));
   for (const p of sale.payments) {
     row(t(p.label) + (p.ref ? ` ${p.ref}` : ''), amt(sign * (p.tendered ?? p.amount)));
-    if (p.tendered > p.amount) row(t('Change'), amt(p.tendered - p.amount));
+    if (p.tendered > p.amount + cashTip) row(t('Change'), amt(p.tendered - p.amount - cashTip));
   }
   row(t('Number of items'), String(sale.items.length));
   // Rates above zero always print; zero rates print only when used (TIS specification 6.21 and 6.22).
@@ -70,7 +77,7 @@ export function buildReceipt(sale: Row, s: Settings, t: (en: string) => string, 
   if (kra) text('TIS INFORMATION', { bold: true });
   const when = new Date(sale.at);
   row(`${t('Receipt')} ${sale.no}`, when.toLocaleString(s.locale, { dateStyle: 'short', timeStyle: kra ? 'medium' : 'short' }));
-  if (s.receipt.showStaff && sale.staff_name) row(`${t('Served by')} ${sale.staff_name}`, sale.till);
+  if (s.receipt.showStaff && (d?.waiter ?? sale.staff_name)) row(`${t('Served by')} ${d?.waiter ?? sale.staff_name}`, sale.till);
   if (s.receipt.showBarcode && !kra) out.push({ k: 'code', v: sale.no });
   text(s.receipt.footer);
   return out;

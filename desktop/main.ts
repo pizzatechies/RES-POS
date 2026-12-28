@@ -7,14 +7,14 @@ import { smoke } from './smoke.ts';
 
 // "--smoke file.json" checks an installed copy end to end in a throwaway folder and quits. The build uses it on every system.
 const at = process.argv.indexOf('--smoke'), report = at > 0 ? process.argv[at + 1] : '';
-app.setName('Pizza POS');
+app.setName('Pizza RES-POS');
 if (report) app.setPath('userData', mkdtempSync(join(tmpdir(), 'pizza-res-pos-smoke-')));
 
 let win: BrowserWindow | null = null, run: Running | null = null, leaving = false, port: string | null = null, ports: Electron.SerialPort[] = [];
 const ours = (url: string) => !!run && new URL(url).origin === run.url;
 
 function open() {
-  win = new BrowserWindow({ width: 1366, height: 820, minWidth: 360, minHeight: 520, show: !report, backgroundColor: '#eaf0f0', autoHideMenuBar: true, title: 'Pizza POS', webPreferences: { preload: join(import.meta.dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false } });
+  win = new BrowserWindow({ width: 1366, height: 820, minWidth: 360, minHeight: 520, show: !report, backgroundColor: '#eaf0f0', autoHideMenuBar: true, title: 'Pizza RES-POS', webPreferences: { preload: join(import.meta.dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false } });
   // The till never leaves its own pages. Links such as the Pizza Technologies website open in the normal browser.
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) void shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!ours(url)) e.preventDefault(); });
@@ -55,12 +55,12 @@ else {
   void app.whenReady().then(async () => {
     Menu.setApplicationMenu(Menu.buildFromTemplate(menu));
     try {
-      run = await start({ dir: join(app.getPath('userData'), 'shop'), web: join(import.meta.dirname, '../web'), port: report ? 0 : 4590, quiet: true });
+      run = await start({ dir: join(app.getPath('userData'), 'shop'), web: join(import.meta.dirname, '../web'), port: report ? 0 : 4690, quiet: true });
       await open();
       if (report) await smoke(win!, run, report);
     } catch (e: any) {
       if (report) { console.error(e); return app.exit(1); }
-      dialog.showErrorBox('Pizza POS could not start', e.code === 'EADDRINUSE' ? 'Another program on this computer is using port 4590. Close it and open Pizza POS again.' : String(e.message ?? e));
+      dialog.showErrorBox('Pizza RES-POS could not start', e.code === 'EADDRINUSE' ? 'Another program on this computer is using port 4690. Close it and open Pizza RES-POS again.' : String(e.message ?? e));
       return app.exit(1);
     }
     if (report) app.quit();

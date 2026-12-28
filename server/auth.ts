@@ -54,10 +54,12 @@ export class Auth {
     this.approvals.set(id, { perm, name: staff.name, until: this.app.now() + 120_000 });
     return { approval: id, by: staff.name };
   }
-  allow(staff: Staff, perm: Perm, approvals: string[] = []) {
-    if (staff.perms.includes(perm)) return;
-    const ok = approvals.some((id) => { const a = this.approvals.get(id); return a?.perm === perm && a.until > this.app.now(); });
-    if (!ok) need(perm);
+  /** Passes if this person may do it, or a manager just approved it. Then it answers with the manager's name. */
+  allow(staff: Staff, perm: Perm, approvals: string[] = []): string | undefined {
+    if (staff.perms.includes(perm)) return staff.approved?.find((a) => a.perm === perm)?.name;
+    return this.approved(approvals).find((a) => a.perm === perm)?.name ?? need(perm);
   }
+  /** The approvals that still count, for a till to pass on to the shop computer. */
+  approved(ids: string[] = []) { return ids.map((id) => this.approvals.get(id)).filter((a) => !!a && a.until > this.app.now()).map((a) => ({ perm: a!.perm, name: a!.name })); }
   spend(approvals: string[] = []) { for (const id of approvals) this.approvals.delete(id); }
 }

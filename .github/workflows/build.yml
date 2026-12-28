@@ -24,10 +24,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: Windows, os: windows-latest, app: 'release/win-unpacked/Pizza POS.exe' }
-          - { name: Linux, os: ubuntu-latest, app: release/linux-unpacked/pizza-pos }
+          - { name: Windows, os: windows-latest, app: 'release/win-unpacked/Pizza RES-POS.exe' }
+          - { name: Linux, os: ubuntu-latest, app: release/linux-unpacked/pizza-res-pos }
           # GitHub often has no free Mac with an Apple chip. The Intel ones make one installer that runs on both.
-          - { name: Mac, os: macos-15-intel, app: 'release/mac-universal/Pizza POS.app/Contents/MacOS/Pizza POS' }
+          - { name: Mac, os: macos-15-intel, app: 'release/mac-universal/Pizza RES-POS.app/Contents/MacOS/Pizza RES-POS' }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     defaults: { run: { shell: bash } }
@@ -47,10 +47,10 @@ jobs:
         run: xvfb-run -a "${{ matrix.app }}" --no-sandbox --smoke plain.json --disable-gpu --enable-logging=stderr; cat plain.json
       - name: List the installers with their checksums
         run: |
-          if [ "$RUNNER_OS" = macOS ]; then plutil -p 'release/mac-universal/Pizza POS.app/Contents/Info.plist' | grep MinimumSystemVersion; lipo -archs "${{ matrix.app }}"; codesign -dv 'release/mac-universal/Pizza POS.app' 2>&1 | head -4; fi
+          if [ "$RUNNER_OS" = macOS ]; then plutil -p 'release/mac-universal/Pizza RES-POS.app/Contents/Info.plist' | grep MinimumSystemVersion; lipo -archs "${{ matrix.app }}"; codesign -dv 'release/mac-universal/Pizza RES-POS.app' 2>&1 | head -4; fi
           cd release && ls -l && (sha256sum *.exe *.dmg *.deb *.AppImage 2>/dev/null || shasum -a 256 *.dmg) || true
       - uses: actions/upload-artifact@v5
-        with: { name: 'Pizza-POS-${{ matrix.name }}', path: "release/*.exe\nrelease/*.dmg\nrelease/*-amd64.deb\nrelease/*-x86_64.AppImage", if-no-files-found: error }
+        with: { name: 'Pizza-RES-POS-${{ matrix.name }}', path: "release/*.exe\nrelease/*.dmg\nrelease/*-amd64.deb\nrelease/*-x86_64.AppImage", if-no-files-found: error }
       - uses: actions/upload-artifact@v5
         if: runner.os == 'Linux'
-        with: { name: Pizza-POS-Linux-ARM, path: "release/*-arm64.deb\nrelease/*-arm64.AppImage", if-no-files-found: error }
+        with: { name: Pizza-RES-POS-Linux-ARM, path: "release/*-arm64.deb\nrelease/*-arm64.AppImage", if-no-files-found: error }

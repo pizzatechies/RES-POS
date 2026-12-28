@@ -10,7 +10,7 @@ export interface Totals { lines: PricedLine[]; subtotal: number; discount: numbe
 
 export const lineGross = (price: number, qty: number) => Math.round((price * qty) / 1000);
 
-function discountOf(d: Discount | null | undefined, base: number) {
+export function discountOf(d: Discount | null | undefined, base: number) {
   if (!d || !(d.value > 0)) return 0;
   const cut = d.kind === 'pct' ? Math.round((base * Math.min(d.value, 100)) / 100) : Math.round(d.value);
   return Math.min(cut, base);
@@ -28,13 +28,16 @@ export function share(amount: number, weights: number[]) {
   return out;
 }
 
-export function priceCart(lines: PriceLine[], opts: { taxes: Tax[]; inclusive: boolean; cartDisc?: Discount | null }): Totals {
-  const rows = lines.map((l) => {
+/** `service` is a charge added after discounts. It comes back as the last line, with its own tax. */
+export function priceCart(goods: PriceLine[], opts: { taxes: Tax[]; inclusive: boolean; cartDisc?: Discount | null; service?: { amount: number; tax: string } | null }): Totals {
+  const lines = opts.service?.amount ? [...goods, { price: opts.service.amount, qty: 1000, tax: opts.service.tax }] : goods;
+  const rows = lines.map((l: PriceLine) => {
     const gross = l.amount ?? lineGross(l.price, l.qty);
     return { gross, own: discountOf(l.disc, gross) };
   });
   const afterOwn = rows.map((r) => r.gross - r.own);
-  const cartCut = share(discountOf(opts.cartDisc, afterOwn.reduce((a, b) => a + b, 0)), afterOwn);
+  const cuttable = afterOwn.slice(0, goods.length), cartCut = share(discountOf(opts.cartDisc, cuttable.reduce((a, b) => a + b, 0)), cuttable);
+  if (lines !== goods) cartCut.push(0);
   const groups = new Map<string, TaxLine>();
   const priced = rows.map((r, i) => {
     const rateOf = opts.taxes.find((t) => t.code === lines[i].tax);

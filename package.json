@@ -1,8 +1,8 @@
 {
-  "name": "pizza-pos",
-  "productName": "Pizza POS",
+  "name": "pizza-res-pos",
+  "productName": "Pizza RES-POS",
   "version": "1.0.0",
-  "description": "Supermarket point of sale by Pizza Technologies",
+  "description": "Point of sale for restaurants and supermarkets by Pizza Technologies",
   "homepage": "https://pizzatechnologies.dpdns.org",
   "author": {
     "name": "Pizza Technologies",

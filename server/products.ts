@@ -1,10 +1,11 @@
 import type { Row } from './db.ts';
 import { type App, type Staff, fail } from './app.ts';
 import { addJob } from './jobs.ts';
+import { checkRecipe, type Use } from './menu.ts';
 import { codesFrom } from '../shared/scanner.ts';
 import type { ScaleRule } from '../shared/settings.ts';
 
-const COLS = 'p.id,p.sku,p.name,p.price,p.cost,p.tax,p.category_id,p.unit,p.weighed,p.open_price,p.track,p.stock,p.low,p.promo,p.promo_from,p.promo_to,p.active,p.extra,p.kra';
+const COLS = 'p.id,p.sku,p.name,p.price,p.cost,p.tax,p.category_id,p.unit,p.weighed,p.open_price,p.track,p.stock,p.low,p.promo,p.promo_from,p.promo_to,p.active,p.extra,p.kra,p.sold,p.station,p.choices,p.recipe';
 export const PAGE = 60;
 
 /** The price that applies right now, with a promotion if one is running. */
@@ -12,7 +13,7 @@ export function priceNow(p: Row, at: number) {
   return p.promo !== null && p.promo !== undefined && (!p.promo_from || p.promo_from <= at) && (!p.promo_to || p.promo_to >= at) ? p.promo : p.price;
 }
 export function shape(app: App, p: Row) {
-  return { ...p, extra: p.extra ? JSON.parse(p.extra) : {}, kra: p.kra ? JSON.parse(p.kra) : {}, now: priceNow(p, app.now()) } as Row;
+  return { ...p, extra: p.extra ? JSON.parse(p.extra) : {}, kra: p.kra ? JSON.parse(p.kra) : {}, choices: p.choices ? JSON.parse(p.choices) : [], recipe: p.recipe ? JSON.parse(p.recipe) : [], now: priceNow(p, app.now()) } as Row;
 }
 export function getProduct(app: App, id: number, full = false) {
   const p = app.db.get(`SELECT ${COLS} FROM product p WHERE p.id=?`, id);
@@ -64,21 +65,22 @@ function starting(app: App, w: string) {
   const found = app.db.all('SELECT term FROM temp.product_words WHERE term>=? AND term<=? LIMIT 41', w, `${w}\u{10FFFF}`);
   return found.length > 40 ? `"${w}"*` : found.length ? `(${found.map((r) => `"${r.term}"`).join(' OR ')})` : null;
 }
-export function searchProducts(app: App, q: { q?: string; cat?: number; after?: number; low?: boolean; limit?: number; off?: boolean }) {
+export function searchProducts(app: App, q: { q?: string; cat?: number; after?: number; low?: boolean; limit?: number; off?: boolean; menu?: boolean }) {
   const limit = Math.min(q.limit ?? PAGE, 200), after = q.after ?? 0;
   const words = (q.q ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
-  let rows: Row[];
+  // Ingredients are bought and counted but never sold on their own, so tills and waiters do not see them.
+  let rows: Row[]; const sold = q.menu ? 'AND p.sold=1' : '';
   if (words.join('').length >= 2) {
-    const exact = after ? null : scan(app, q.q!);
+    const hit = after ? null : scan(app, q.q!), exact = hit && (hit.product.sold || !q.menu) ? hit : null;
     const terms = words.map((w) => starting(app, w));
     if (terms.some((t) => !t)) return { rows: exact ? [exact.product] : [], next: null };
     const match = terms.join(' AND ');
-    rows = app.db.all(`SELECT ${COLS} FROM product_fts f JOIN product p ON p.id=f.rowid WHERE product_fts MATCH ? AND f.rowid>? ${q.cat ? 'AND p.category_id=?' : ''} ORDER BY f.rowid LIMIT ?`,
+    rows = app.db.all(`SELECT ${COLS} FROM product_fts f JOIN product p ON p.id=f.rowid WHERE product_fts MATCH ? AND f.rowid>? ${q.cat ? 'AND p.category_id=?' : ''} ${sold} ORDER BY f.rowid LIMIT ?`,
       ...[match, after, ...(q.cat ? [q.cat] : []), limit]);
     if (exact) rows = [exact.product, ...rows.filter((r) => r.id !== exact.product.id)];
   } else if (q.low) rows = app.db.all(`SELECT ${COLS} FROM product p WHERE p.active=1 AND p.track=1 AND p.low>0 AND p.stock<=p.low AND p.id>? ORDER BY p.id LIMIT ?`, after, limit);
-  else if (q.cat) rows = app.db.all(`SELECT ${COLS} FROM product p WHERE p.active=1 AND p.category_id=? AND p.id>? ORDER BY p.id LIMIT ?`, q.cat, after, limit);
-  else rows = app.db.all(`SELECT ${COLS} FROM product p WHERE p.active=${q.off ? 0 : 1} AND p.id>? ORDER BY p.id LIMIT ?`, after, limit);
+  else if (q.cat) rows = app.db.all(`SELECT ${COLS} FROM product p WHERE p.active=1 AND p.category_id=? AND p.id>? ${sold} ORDER BY p.id LIMIT ?`, q.cat, after, limit);
+  else rows = app.db.all(`SELECT ${COLS} FROM product p WHERE p.active=${q.off ? 0 : 1} AND p.id>? ${sold} ORDER BY p.id LIMIT ?`, after, limit);
   return { rows: rows.map((r) => ('now' in r ? r : shape(app, r))), next: rows.length >= limit ? rows[rows.length - 1].id : null };
 }
 export const productCount = (app: App) => app.db.meta<number>('products', 0);
@@ -86,6 +88,7 @@ export const productCount = (app: App) => app.db.meta<number>('products', 0);
 export interface ProductIn {
   id?: number; sku?: string | null; name: string; price: number; cost?: number; tax?: string; category_id?: number | null; unit?: string; weighed?: boolean; open_price?: boolean;
   track?: boolean; stock?: number; low?: number; promo?: number | null; promo_from?: number | null; promo_to?: number | null; active?: boolean; extra?: Row; kra?: Row; codes?: string[];
+  sold?: boolean; station?: string | null; choices?: number[]; recipe?: Use[];
 }
 const int = (v: unknown, name: string, min = 0) => (Number.isSafeInteger(v) && (v as number) >= min ? (v as number) : fail(`${name} is not a valid number.`));
 
@@ -93,6 +96,8 @@ export function saveProduct(app: App, p: ProductIn, staff?: Staff | null) {
   const name = String(p.name ?? '').trim();
   if (!name) fail('Give the product a name.');
   int(p.price, 'Price');
+  if (p.station && !app.settings.kitchen.stations.some((s) => s.id === p.station)) fail('That kitchen station no longer exists.');
+  const recipe = checkRecipe(app, p.recipe, p.id), choices = [...new Set(p.choices ?? [])].filter((c) => app.db.get('SELECT 1 FROM choice WHERE id=? AND active=1', c));
   if (p.tax && !app.settings.taxes.some((t) => t.code === p.tax)) fail(`There is no tax called ${p.tax}.`);
   return app.db.tx(() => {
     const old = p.id ? app.db.get('SELECT stock,active,kra FROM product WHERE id=?', p.id) : null;
@@ -103,8 +108,9 @@ export function saveProduct(app: App, p: ProductIn, staff?: Staff | null) {
     const kra = { ...(old?.kra ? JSON.parse(old.kra) : {}), ...p.kra };
     const row: Row = {
       sku, name, price: p.price, cost: int(p.cost ?? 0, 'Cost'), tax: p.tax ?? app.settings.defaultTax, category_id: p.category_id ?? null, unit: p.unit?.trim() ?? '',
-      weighed: !!p.weighed, open_price: !!p.open_price, track: p.track ?? true, low: int(p.low ?? 0, 'Low stock level'), promo: p.promo ?? null, promo_from: p.promo_from ?? null,
-      promo_to: p.promo_to ?? null, active: p.active ?? true, extra: p.extra && Object.keys(p.extra).length ? p.extra : null, kra: Object.keys(kra).length ? { ...kra, sent: false } : null, rev: app.db.rev(),
+      weighed: !!p.weighed, open_price: !!p.open_price, track: recipe.length ? false : p.track ?? true, low: int(p.low ?? 0, 'Low stock level'), promo: p.promo ?? null, promo_from: p.promo_from ?? null,
+      promo_to: p.promo_to ?? null, active: p.active ?? true, extra: p.extra && Object.keys(p.extra).length ? p.extra : null, kra: Object.keys(kra).length ? { ...kra, sent: false } : null,
+      sold: p.sold ?? true, station: p.station || null, choices: choices.length ? choices : null, recipe: recipe.length ? recipe : null, rev: app.db.rev(),
     };
     let id = p.id;
     if (id) app.db.update('product', id, row);
@@ -160,11 +166,12 @@ export function adjustStock(app: App, x: { productId: number; qty: number; kind:
 }
 
 /** Stock movement codes are KRA's (OSCU specification 4.15). */
-function tellKra(app: App, ref: string, type: string, lines: Row[], staff: Staff) {
+export function tellKra(app: App, ref: string, type: string, lines: Row[], staff: Pick<Staff, 'name'>) {
   if (app.settings.etims.on) addJob(app, 'kra-stock', ref, { type, at: app.now(), staff: staff.name, lines });
 }
 
-export const categories = (app: App) => app.db.all('SELECT id,name,color,sort FROM category WHERE active=1 ORDER BY sort,name');
+export const categories = (app: App) => app.db.all(`SELECT id,name,color,sort, NOT EXISTS(SELECT 1 FROM product WHERE category_id=c.id AND active=1 AND sold=1) AND EXISTS(SELECT 1 FROM product WHERE category_id=c.id AND active=1) AS hidden
+  FROM category c WHERE active=1 ORDER BY sort,name`);
 export function saveCategory(app: App, c: { id?: number; name: string; color?: string; sort?: number; active?: boolean }) {
   const name = String(c.name ?? '').trim();
   if (!name) fail('Give the category a name.');

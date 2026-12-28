@@ -11,7 +11,7 @@ export async function api<T = any>(method: string, path: string, body?: unknown)
   try {
     const file = body instanceof Blob;
     r = await fetch(path, { method, headers: body === undefined ? {} : { 'Content-Type': file ? 'application/octet-stream' : 'application/json' }, body: body === undefined ? undefined : file ? body : JSON.stringify(body) });
-  } catch { throw new Problem(0, { error: 'Pizza POS is not answering on this computer. Close it and open it again.' }); }
+  } catch { throw new Problem(0, { error: 'Pizza RES-POS is not answering on this computer. Close it and open it again.' }); }
   const data = await r.json().catch(() => ({ error: 'That answer could not be read.' }));
   if (!r.ok) { if (data.login) window.dispatchEvent(new Event('pos-signed-out')); throw new Problem(r.status, data); }
   return data;
@@ -39,7 +39,7 @@ export function dress(s: Settings) {
   const el = document.documentElement, { accent, mode, density, cartSide, corners } = s.theme, dark = mode === 'dark' || (mode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   const hex = /^#[\da-f]{6}$/i.test(accent) ? accent : '#0a5a66';
   el.style.setProperty('--accent', hex); el.style.setProperty('--on-accent', luminance(hex) > 0.3 ? '#10262b' : '#ffffff'); el.style.setProperty('--r', `${corners}px`);
-  Object.assign(el.dataset, { mode: dark ? 'dark' : 'light', density, cart: cartSide }); el.lang = s.language; el.dir = s.language === 'ar' ? 'rtl' : 'ltr'; document.title = `${s.shop.name}, Pizza POS`;
+  Object.assign(el.dataset, { mode: dark ? 'dark' : 'light', density, cart: cartSide }); el.lang = s.language; el.dir = s.language === 'ar' ? 'rtl' : 'ltr'; document.title = `${s.shop.name}, Pizza RES-POS`;
 }
 export const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join(''));
 

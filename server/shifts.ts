@@ -29,14 +29,16 @@ export function reportFor(app: App, by: { shift: string }): Row {
   }
   const payments = db.all(`SELECT p.label, p.kind, sum(CASE WHEN s.kind='sale' THEN p.amount ELSE 0 END) sales, sum(CASE WHEN s.kind='refund' THEN p.amount ELSE 0 END) refunds
     FROM payment p JOIN sale s ON s.uid=p.sale_uid WHERE s.shift_uid=? GROUP BY p.method ORDER BY 3 DESC`, by.shift);
-  const cash = payments.filter((p) => p.kind === 'cash').reduce((a, p) => a + p.sales - p.refunds, 0);
+  const tips = db.all('SELECT tip_label label, tip_kind kind, sum(tip) total FROM sale WHERE shift_uid=? AND tip>0 GROUP BY tip_label ORDER BY 3 DESC', by.shift);
+  // Tips paid in cash go into the drawer with the rest, until they are taken out and shared.
+  const cash = [...payments.map((p) => ({ kind: p.kind, n: p.sales - p.refunds })), ...tips.map((p) => ({ kind: p.kind, n: p.total }))].filter((p) => p.kind === 'cash').reduce((a, p) => a + p.n, 0);
   const moves = db.all('SELECT at,amount,reason,staff_name FROM cash_move WHERE shift_uid=? ORDER BY at', by.shift);
   const moved = moves.reduce((a, m) => a + m.amount, 0);
   return {
     shop: s.shop.name, taxId: s.etims.pin || s.shop.taxId, till: shift!.till, staff: shift!.staff_name, opened: shift!.opened, closed: shift!.closed, at: app.now(), float: shift!.float,
     sales: kind('sale'), refunds: kind('refund'), items: db.get(`SELECT coalesce(sum(CASE WHEN i.qty%1000=0 THEN i.qty/1000 ELSE 1 END),0) n FROM sale_item i JOIN sale s ON s.uid=i.sale_uid WHERE s.shift_uid=? AND s.kind='sale'`, by.shift)!.n,
     groups: db.all(`SELECT coalesce(c.name,'Other') name, sum(i.total) total FROM sale_item i JOIN sale s ON s.uid=i.sale_uid LEFT JOIN product p ON p.id=i.product_id LEFT JOIN category c ON c.id=p.category_id WHERE s.shift_uid=? AND s.kind='sale' GROUP BY c.id ORDER BY 2 DESC`, by.shift),
-    taxes: [...taxes.values()].sort((a, b) => a.code.localeCompare(b.code)), payments, moves, held: db.get('SELECT count(*) n FROM held')!.n, expected: shift!.float + cash + moved, counted: shift!.counted,
+    taxes: [...taxes.values()].sort((a, b) => a.code.localeCompare(b.code)), payments, tips, moves, held: db.get('SELECT count(*) n FROM held')!.n, expected: shift!.float + cash + moved, counted: shift!.counted,
   };
 }
 export function closeShift(app: App, counted: number) {

@@ -13,16 +13,20 @@ import * as S from './sales.ts';
 import * as C from './customers.ts';
 import * as H from './shifts.ts';
 import * as R from './reports.ts';
+import * as M from './menu.ts';
+import * as O from './orders.ts';
+import * as K from './kitchen.ts';
 import { backupNow, listBackups, restore } from './backup.ts';
 import { canPrintDirect, escpos, kickDrawer, send } from './printer.ts';
-import { setup } from './setup.ts';
+import { restaurantStart, setup } from './setup.ts';
 import { waitingJobs } from './jobs.ts';
 import { buildReceipt } from '../shared/receipt.ts';
-import { permsOf, type Perm, type Settings } from '../shared/settings.ts';
+import { buildBill } from '../shared/ticket.ts';
+import { permsOf, serves, type Perm, type Settings } from '../shared/settings.ts';
 import { wordsFor } from '../shared/words.ts';
 
 interface Ctx { p: Record<string, string>; q: URLSearchParams; body: any; staff: Staff; till: Row | null; req: IncomingMessage; res: ServerResponse; token?: string }
-interface Route { method: string; re: RegExp; keys: string[]; perm?: Perm; open?: boolean; shop?: boolean; fallback?: boolean; till?: boolean; raw?: boolean; run: (c: Ctx) => any }
+interface Route { method: string; re: RegExp; keys: string[]; perm?: Perm | Perm[]; open?: boolean; shop?: boolean; fallback?: boolean; till?: boolean; raw?: boolean; run: (c: Ctx) => any }
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 
 export function routes(v: Service): Route[] {
@@ -47,9 +51,10 @@ export function routes(v: Service): Route[] {
   on('POST /api/approve', {}, (c) => auth.approve(String(c.body.pin), Number(c.body.id), c.body.perm));
 
   // Selling: always answered by this computer, so a till keeps working alone.
-  on('GET /api/scan/:code', { perm: 'sell' }, (c) => P.scan(app, c.p.code) ?? fail('No product has this code.', 404));
-  on('GET /api/products', {}, (c) => P.searchProducts(app, { q: c.q.get('q') ?? '', cat: num(c.q.get('cat')), after: num(c.q.get('after')), low: c.q.has('low'), off: c.q.has('off'), limit: num(c.q.get('limit')) }));
+  on('GET /api/scan/:code', { perm: ['sell', 'orders'] }, (c) => { const r = P.scan(app, c.p.code); return r && (r.product.sold || c.q.has('all')) ? r : fail('No product has this code.', 404); });
+  on('GET /api/products', {}, (c) => P.searchProducts(app, { q: c.q.get('q') ?? '', cat: num(c.q.get('cat')), after: num(c.q.get('after')), low: c.q.has('low'), off: c.q.has('off'), menu: c.q.has('menu'), limit: num(c.q.get('limit')) }));
   on('GET /api/categories', {}, () => P.categories(app));
+  on('GET /api/choices', {}, () => M.listChoices(app));
   on('POST /api/checkout', { perm: 'sell' }, (c) => v.sell(c.body, c.staff));
   on('POST /api/refund', {}, (c) => v.giveBack(c.body, c.staff));
   on('GET /api/held', { perm: 'sell' }, () => S.listHeld(app));
@@ -82,14 +87,51 @@ export function routes(v: Service): Route[] {
   on('GET /api/customers', { fallback: true }, (c) => C.searchCustomers(app, c.q.get('q') ?? '', c.q.has('owing')));
   on('GET /api/member/:card', { fallback: true }, async (c) => (await v.loyalty.find(c.p.card)) ?? fail('No customer has that card or phone number.', 404));
 
+  // Printed by the device the guest is standing at, from the order on the shop computer.
+  on('POST /api/orders/:uid/print', { perm: ['orders', 'sell'] }, async (c) => {
+    const { order, bill } = till.active ? await till.call('POST', '/api/sync/order', { uid: c.p.uid, items: c.body.items }) : O.billPaper(app, c.p.uid, c.body.items);
+    const blocks = buildBill(O.title(app, order), bill, app.now(), app.settings, wordsFor(app.settings));
+    if (canPrintDirect(app)) await send(app.device.printer, escpos(blocks, app.settings.receipt.width, { cut: app.device.printer.cut, drawer: false }));
+    if (till.active) await till.call('POST', '/api/sync/billed', { uid: c.p.uid }); else O.billed(app, c.p.uid);
+    return { printed: canPrintDirect(app), blocks };
+  });
+
   // Back office: kept on the shop computer.
-  const office = (at: string, perm: Perm | undefined, run: Route['run'], x: Partial<Route> = {}) => on(at, { perm, shop: true, ...x }, run);
+  const office = (at: string, perm: Perm | Perm[] | undefined, run: Route['run'], x: Partial<Route> = {}) => on(at, { perm, shop: true, ...x }, run);
   office('GET /api/products/:id', 'products', (c) => P.getProduct(app, Number(c.p.id), true) ?? fail('That product no longer exists.', 404));
   office('POST /api/products', 'products', (c) => P.saveProduct(app, c.body, c.staff));
   office('POST /api/categories', 'products', (c) => P.saveCategory(app, c.body));
+  office('POST /api/choices', 'products', (c) => M.saveChoice(app, c.body));
+
+  // Tables, orders and the kitchen. A till or a phone passes these to the shop computer, so everyone sees the same room.
+  const taking: Perm[] = ['orders', 'sell'], order = (at: string, run: (c: Ctx) => any) => office(at, taking, run);
+  order('GET /api/floor', () => O.floor(app));
+  office('PUT /api/floor', 'settings', (c) => O.savePlan(app, c.body.areas));
+  order('POST /api/orders', (c) => O.openOrder(app, c.body, c.staff));
+  order('GET /api/orders/:uid', (c) => O.getOrder(app, c.p.uid));
+  order('PUT /api/orders/:uid', (c) => O.editOrder(app, auth, c.p.uid, c.body, c.staff));
+  order('POST /api/orders/:uid/items', (c) => { const r = O.addItems(app, c.p.uid, c.body.items ?? [], c.staff, !!c.body.send); void v.tickets.run(); return r; });
+  order('PUT /api/orders/:uid/items/:item', (c) => O.editItem(app, auth, c.p.uid, c.p.item, c.body, c.staff));
+  order('POST /api/orders/:uid/send', (c) => { const r = O.sendItems(app, c.p.uid, c.body.items); void v.tickets.run(); return r; });
+  order('POST /api/orders/:uid/void', (c) => { const r = O.voidItem(app, auth, c.p.uid, c.body, c.staff); void v.tickets.run(); return r; });
+  order('POST /api/orders/:uid/served', (c) => O.served(app, c.p.uid, c.body.items));
+  order('POST /api/orders/:uid/move', (c) => { const r = O.moveOrder(app, c.p.uid, c.body.tableId); void v.tickets.run(); return r; });
+  order('POST /api/orders/:uid/merge', (c) => { const r = O.mergeOrder(app, c.p.uid, c.body.into); void v.tickets.run(); return r; });
+  order('POST /api/orders/:uid/cancel', (c) => { const r = O.cancelOrder(app, auth, c.p.uid, c.body, c.staff); void v.tickets.run(); return r; });
+  order('POST /api/orders/:uid/hand', (c) => O.handOver(app, c.p.uid));
+  order('POST /api/orders/:uid/bill', (c) => O.billFor(app, c.p.uid, c.body.items));
+  office('GET /api/kitchen', 'kitchen', (c) => K.kitchen(app, { station: c.q.get('station'), done: c.q.has('done') }));
+  office('POST /api/kitchen/done', 'kitchen', (c) => { K.done(app, c.body.items ?? []); return K.kitchen(app, { station: c.body.station }); });
+  office('POST /api/kitchen/recall', 'kitchen', (c) => { K.recall(app, c.body.items ?? []); return K.kitchen(app, { station: c.body.station }); });
+  office('POST /api/kitchen/test/:id', 'settings', async (c) => {
+    const s = app.settings.kitchen.stations.find((x) => x.id === c.p.id) ?? fail('That kitchen station no longer exists.', 404);
+    if (s!.printer.kind === 'none') fail('This station has no printer.');
+    await K.sendTicket(app, { station: s!.id, title: 'Printer test', order: { no: 0 }, items: [], kind: 'new', at: app.now() });
+    return {};
+  });
   office('POST /api/stock/receive', 'stock', (c) => P.receiveStock(app, c.body, c.staff));
   office('POST /api/stock/adjust', 'stock', (c) => P.adjustStock(app, c.body, c.staff));
-  office('GET /api/stock/moves', 'stock', () => app.db.all('SELECT m.*, p.name FROM stock_move m JOIN product p ON p.id=m.product_id WHERE m.kind NOT IN (\'sale\') ORDER BY m.id DESC LIMIT 100'));
+  office('GET /api/stock/moves', 'stock', () => app.db.all('SELECT m.*, p.name FROM stock_move m JOIN product p ON p.id=m.product_id WHERE m.kind NOT IN (\'sale\', \'recipe\') ORDER BY m.id DESC LIMIT 100'));
   office('POST /api/import', 'products', (c) => v.importer.upload(c.req), { raw: true });
   office('POST /api/import/:id', 'products', (c) => v.importer.start(c.p.id, c.body.map, c.staff).progress);
   office('GET /api/import', 'products', () => v.importer.progress);
@@ -162,6 +204,10 @@ export function routes(v: Service): Route[] {
   on('POST /api/sync/push', { till: true }, (c) => v.receive(c.till!, c.body));
   on('POST /api/sync/ready', { till: true }, async () => { await etims.ready(); return {}; });
   on('POST /api/sync/redeem', { till: true }, async (c) => { await v.loyalty.redeem(c.body); return {}; });
+  on('POST /api/sync/bill', { till: true }, (c) => O.claim(app, { ...c.body, till: c.till!.name }));
+  on('POST /api/sync/release', { till: true }, (c) => { O.release(app, c.body.order, c.body.sale); return {}; });
+  on('POST /api/sync/order', { till: true }, (c) => O.billPaper(app, c.body.uid, c.body.items));
+  on('POST /api/sync/billed', { till: true }, (c) => { O.billed(app, c.body.uid); return {}; });
   on('POST /api/sync/pay/:id', { till: true, perm: 'customers' }, (c) => C.payAccount(app, { ...c.body, id: c.p.id }, c.staff));
   on('GET /api/sync/customer/:id', { till: true }, async (c) => { const row = app.db.get('SELECT * FROM customer WHERE id=?', c.p.id) ?? fail('That customer no longer exists.', 404); return v.loyalty.external && row!.card ? (await v.loyalty.find(row!.card)) ?? row : row; });
   return list;
@@ -175,13 +221,17 @@ function status(v: Service) {
   return {
     ...rest, mode: app.device.mode, unsent: n('SELECT count(*) n FROM sale WHERE synced=0'),
     etims: { on: app.settings.etims.on, ...app.status.etims, waiting: n("SELECT count(*) n FROM sale WHERE sig_state='pending'"), rejected: n("SELECT count(*) n FROM sale WHERE sig_state='rejected'") },
+    kitchen: serves(app.settings) ? K.stuckPrinters(app) : [],
     importing: v.importer.progress?.state === 'running' ? v.importer.progress : null,
   };
 }
 function saveSettings(v: Service, patch: Partial<Settings>, staff: Staff) {
   const s = v.app.settings, next = { ...s, ...patch };
   if ('etims' in patch) next.etims = { ...s.etims, offline: patch.etims!.offline, taxable: patch.etims!.taxable, itemClass: patch.etims!.itemClass, kraLogo: patch.etims!.kraLogo };
-  if (!next.shop.name.trim()) fail('Give the shop a name.');
+  if (!next.shop.name.trim()) fail('Give the business a name.');
+  if (!['shop', 'restaurant', 'both'].includes(next.business.type)) fail('Choose what kind of business this is.');
+  if (serves(next) && !serves(s)) { const x = restaurantStart(wordsFor(next), next.roles); next.roles = x.roles!; if (!next.kitchen.stations.length) next.kitchen = x.kitchen!; if (!next.dining.notes.length) next.dining = x.dining!; }
+  checkFood(v, next);
   if (!next.taxes.length || next.taxes.some((t) => !t.code.trim() || !(t.rate >= 0 && t.rate <= 100)) || new Set(next.taxes.map((t) => t.code)).size !== next.taxes.length) fail('Each tax needs its own label and a rate between 0 and 100.');
   if (!next.taxes.some((t) => t.code === next.defaultTax)) next.defaultTax = next.taxes[0].code;
   const gone = s.taxes.find((t) => !next.taxes.some((x) => x.code === t.code) && v.app.db.get('SELECT 1 FROM product WHERE active=1 AND tax=?', t.code));
@@ -191,7 +241,24 @@ function saveSettings(v: Service, patch: Partial<Settings>, staff: Staff) {
   if (!next.payments.some((p) => p.on)) fail('Keep at least one payment type on.');
   if (patch.roles && !staff.perms.includes('staff')) fail('You are not allowed to change roles.', 403);
   if (!Number.isSafeInteger(next.points.value) || next.points.value < 0 || !Number.isSafeInteger(next.points.earnPer) || next.points.earnPer < 0) fail('Check the points amounts.');
-  return v.app.saveSettings(next);
+  return v.app.db.tx(() => {
+    v.app.saveSettings(next);
+    const { service } = next, name = wordsFor(next)('Service charge'), old = service.productId ? P.getProduct(v.app, service.productId) : null;
+    if (!service.on || (old && old.name === name && old.tax === service.tax)) return v.app.settings;
+    // The service charge is sold through a product of its own, so receipts, refunds, reports and KRA treat it like everything else.
+    const p = P.saveProduct(v.app, { id: old?.id, name, price: 0, tax: service.tax, track: false, active: false, sold: false, kra: { type: '3' } });
+    return v.app.saveSettings({ service: { ...service, productId: p.id } });
+  });
+}
+function checkFood(v: Service, next: Settings) {
+  const { app } = v, st = next.kitchen.stations;
+  if (st.some((x) => !x.id || !x.name?.trim()) || new Set(st.map((x) => x.id)).size !== st.length) fail('Give every kitchen station a name.');
+  if (st.some((x) => x.printer.kind !== 'none' && !x.printer.target?.trim())) fail('Enter the address of the kitchen printer, or choose no printer.');
+  const gone = app.settings.kitchen.stations.find((x) => !st.some((y) => y.id === x.id) && app.db.get('SELECT 1 FROM product WHERE active=1 AND station=?', x.id));
+  if (gone) fail(`Some of the menu is still made at ${gone.name}. Move it to another station first.`);
+  if (!(next.service.rate >= 0 && next.service.rate <= 100)) fail('The service charge is between 0 and 100 percent.');
+  next.tips = { ...next.tips, quick: next.tips.quick.filter((n) => n > 0 && n <= 100).slice(0, 5) };
+  if (!next.taxes.some((t) => t.code === next.service.tax)) next.service = { ...next.service, tax: next.taxes.some((t) => t.code === next.defaultTax) ? next.defaultTax : next.taxes[0]?.code ?? '' };
 }
 const addresses = (port: number) => Object.values(networkInterfaces()).flat().filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => `http://${i!.address}:${port}`);
 const isLocal = (req: IncomingMessage) => /^(::1|(::ffff:)?127\.)/.test(req.socket.remoteAddress ?? '');
@@ -228,10 +295,13 @@ export function serve(v: Service, web: string): Server {
       if (key && app.device.mode === 'shop') {
         c.till = v.shop.till(key) ?? fail('This till is no longer connected to the shop.', 401, { unpaired: true });
         c.staff = auth.staff(Number(req.headers['x-staff'])) as Staff;
+        // A manager approved this on the till itself, which checked the PIN.
+        const ok = req.headers['x-approved'] ? JSON.parse(decodeURIComponent(String(req.headers['x-approved']))) : [];
+        if (c.staff && ok.length) c.staff = { ...c.staff, perms: [...c.staff.perms, ...ok.map((a: Row) => a.perm)], approved: ok };
       } else c.staff = auth.who(c.token) as Staff;
       if (r.till && !c.till) fail('Only a connected till can do this.', 401);
       if (!r.open && !r.till && !c.staff) fail('Sign in first.', 401, { login: true });
-      if (r.perm && !c.staff?.perms.includes(r.perm)) fail('You are not allowed to do this. Ask a manager.', 403);
+      if (r.perm && ![r.perm].flat().some((p) => c.staff?.perms.includes(p))) fail('You are not allowed to do this. Ask a manager.', 403);
       if (till.active && (r.shop || r.fallback)) {
         try { return await pass(v, c, r, url); } catch (e: any) { if (!r.fallback || !e.data?.offline) throw e; }
       }
@@ -248,11 +318,12 @@ export function serve(v: Service, web: string): Server {
 }
 /** A till hands back-office requests to the shop computer unchanged, files included. */
 async function pass(v: Service, c: Ctx, r: Route, url: URL) {
-  const d = v.app.device, body = r.method === 'GET' ? undefined : r.raw ? (Readable.toWeb(c.req) as any) : JSON.stringify(await readBody(c.req));
+  const d = v.app.device, json = r.method === 'GET' || r.raw ? null : await readBody(c.req), body = r.raw ? (Readable.toWeb(c.req) as any) : json ? JSON.stringify(json) : undefined, approved = v.auth.approved(json?.approvals);
   let res: Response;
   try {
-    res = await v.app.fetch(d.shopUrl + url.pathname + url.search, { method: r.method, body, headers: { 'Content-Type': r.raw ? 'application/octet-stream' : 'application/json', 'x-till': d.token!, 'x-staff': String(c.staff.id) }, signal: AbortSignal.timeout(r.raw ? 3600_000 : 60_000), duplex: 'half' } as any);
+    res = await v.app.fetch(d.shopUrl + url.pathname + url.search, { method: r.method, body, headers: { 'Content-Type': r.raw ? 'application/octet-stream' : 'application/json', 'x-till': d.token!, 'x-staff': String(c.staff.id), ...(approved.length ? { 'x-approved': encodeURIComponent(JSON.stringify(approved)) } : {}) }, signal: AbortSignal.timeout(r.raw ? 3600_000 : 60_000), duplex: 'half' } as any);
   } catch { v.app.status.sync = { ...v.app.status.sync, ok: false }; return fail('This part needs the shop computer, and it is not answering. You can keep selling.', 503, { offline: true }); }
+  if (res.ok) v.auth.spend(json?.approvals);
   const heads: Record<string, string> = {};
   for (const h of ['content-type', 'content-disposition']) if (res.headers.get(h)) heads[h] = res.headers.get(h)!;
   c.res.writeHead(res.status, heads);

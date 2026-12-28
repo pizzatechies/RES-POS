@@ -5,33 +5,45 @@ import { Etims } from './etims.ts';
 import { Importer } from './importer.ts';
 import { addJob, Jobs } from './jobs.ts';
 import { Loyalty } from './loyalty.ts';
+import { sendTicket } from './kitchen.ts';
+import { claim, release, type Bill } from './orders.ts';
 import { ShopSide, TillSide } from './sync.ts';
 import { checkout, getSale, refund, type CheckoutIn, type RefundIn } from './sales.ts';
 
 /** Ties a sale to everything around it: the shop computer, KRA and the points system. */
 export class Service {
-  app: App; auth: Auth; etims: Etims; loyalty: Loyalty; jobs: Jobs; importer: Importer; shop: ShopSide; till: TillSide;
+  app: App; auth: Auth; etims: Etims; loyalty: Loyalty; jobs: Jobs; tickets: Jobs; importer: Importer; shop: ShopSide; till: TillSide;
   constructor(dir: string) {
     this.app = new App(dir);
     this.auth = new Auth(this.app); this.etims = new Etims(this.app); this.loyalty = new Loyalty(this.app);
     this.importer = new Importer(this.app); this.shop = new ShopSide(this.app); this.till = new TillSide(this.app);
     this.jobs = new Jobs(this.app, { 'kra-stock': (p) => this.etims.stock(p), points: (p) => this.loyalty.earn(p) });
+    // Paper for the kitchen has its own queue: a cook waits seconds, not minutes, and one silent printer never holds up another.
+    this.tickets = new Jobs(this.app, { kitchen: (p) => sendTicket(this.app, p) }, { slowest: 15_000, line: (p) => p.station });
   }
 
   async sell(input: CheckoutIn, staff: Staff): Promise<Row> {
     const { app } = this, before = getSale(app, input.uid);
     if (before) { if (before.sig_state === 'pending') await this.settle(before.uid); return getSale(app, before.uid)!; }
+    if (!input.order) return this.finishSale(input, staff);
+    // The order is held for this till while the money is taken, so nobody else can charge the same guests.
+    const ask = { order: input.order, items: input.items, sale: input.uid, till: app.device.name }, letGo = () => (this.till.active ? this.till.call('POST', '/api/sync/release', ask).catch(() => {}) : release(app, ask.order, ask.sale));
+    const bill: Bill = this.till.active ? await this.till.call('POST', '/api/sync/bill', ask) : claim(app, ask);
+    try { return await this.finishSale({ ...input, lines: [], cartDisc: null, customerId: input.customerId ?? bill.customerId }, staff, bill); } catch (e) { if (!getSale(app, input.uid)) await letGo(); throw e; }
+  }
+  private async finishSale(input: CheckoutIn, staff: Staff, bill?: Bill): Promise<Row> {
+    const { app } = this;
     const kinds = new Set((input.payments ?? []).map((p) => app.settings.payments.find((m) => m.id === p.method)?.kind));
     // Points and credit are only spent against a balance checked now, never against an old copy.
     if (this.till.active && input.customerId && (kinds.has('points') || kinds.has('account'))) this.till.copyCustomer(await this.till.call('GET', `/api/sync/customer/${encodeURIComponent(input.customerId)}`));
     await this.kraReady();
     if (this.loyalty.external && kinds.has('points')) {
       if (input.customerId && !this.till.active) { const c = app.db.get('SELECT card FROM customer WHERE id=?', input.customerId); if (c?.card) await this.loyalty.find(c.card); }
-      const { pointsUsed, customer } = checkout(app, this.auth, input, staff, true);
+      const { pointsUsed, customer } = checkout(app, this.auth, input, staff, true, bill);
       const ask = { card: customer.card, points: pointsUsed, receipt: input.uid, amount: pointsUsed * app.settings.points.value };
       if (this.till.active) await this.till.call('POST', '/api/sync/redeem', ask); else await this.loyalty.redeem(ask);
     }
-    const sale = checkout(app, this.auth, input, staff);
+    const sale = checkout(app, this.auth, input, staff, false, bill);
     await this.settle(sale.uid);
     return getSale(app, sale.uid)!;
   }

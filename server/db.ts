@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
-const SCHEMA = `
+export const SCHEMA = `
 CREATE TABLE meta(k TEXT PRIMARY KEY, v TEXT) WITHOUT ROWID;
 CREATE TABLE secret(k TEXT PRIMARY KEY, v TEXT) WITHOUT ROWID;
 CREATE TABLE category(id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, color TEXT NOT NULL DEFAULT '', sort INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1, rev INTEGER NOT NULL);
@@ -61,6 +61,38 @@ CREATE TABLE till(id INTEGER PRIMARY KEY, name TEXT NOT NULL, code TEXT NOT NULL
 CREATE TABLE kra_class(code TEXT PRIMARY KEY, name TEXT NOT NULL, level INTEGER, tax TEXT) WITHOUT ROWID;
 `;
 
+/** What the restaurant side adds. Runs on new data and on data from Pizza POS, whose sales and products stay as they are. */
+const RESTAURANT = `
+ALTER TABLE product ADD COLUMN sold INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE product ADD COLUMN station TEXT;
+ALTER TABLE product ADD COLUMN choices TEXT;
+ALTER TABLE product ADD COLUMN recipe TEXT;
+CREATE INDEX product_station ON product(station) WHERE station IS NOT NULL;
+CREATE INDEX product_recipe ON product(id) WHERE recipe IS NOT NULL;
+CREATE TABLE choice(id INTEGER PRIMARY KEY, name TEXT NOT NULL, min INTEGER NOT NULL DEFAULT 0, max INTEGER NOT NULL DEFAULT 1, options TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, rev INTEGER NOT NULL);
+ALTER TABLE sale ADD COLUMN order_uid TEXT;
+ALTER TABLE sale ADD COLUMN dining TEXT;
+ALTER TABLE sale ADD COLUMN tip INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE sale ADD COLUMN tip_kind TEXT;
+ALTER TABLE sale ADD COLUMN tip_label TEXT;
+CREATE INDEX sale_order ON sale(order_uid) WHERE order_uid IS NOT NULL;
+ALTER TABLE sale_item ADD COLUMN mods TEXT;
+ALTER TABLE sale_item ADD COLUMN note TEXT;
+ALTER TABLE sale_item ADD COLUMN uses TEXT;
+ALTER TABLE sale_item ADD COLUMN order_item TEXT;
+CREATE TABLE orders(uid TEXT PRIMARY KEY, no TEXT NOT NULL, kind TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'open', table_id TEXT, table_name TEXT, guests INTEGER, customer_id TEXT, name TEXT, phone TEXT, address TEXT, note TEXT,
+  opened INTEGER NOT NULL, billed INTEGER, closed INTEGER, handed INTEGER, staff_id INTEGER, staff_name TEXT, disc TEXT, service INTEGER, cut_paid INTEGER NOT NULL DEFAULT 0, service_paid INTEGER NOT NULL DEFAULT 0, paying TEXT, reason TEXT);
+CREATE UNIQUE INDEX orders_table ON orders(table_id) WHERE state = 'open' AND table_id IS NOT NULL;
+CREATE INDEX orders_state ON orders(state, handed);
+CREATE INDEX orders_opened ON orders(opened);
+CREATE TABLE order_item(uid TEXT PRIMARY KEY, order_uid TEXT NOT NULL, n INTEGER NOT NULL, product_id INTEGER NOT NULL, name TEXT NOT NULL, unit TEXT, price INTEGER NOT NULL, qty INTEGER NOT NULL, paid INTEGER NOT NULL DEFAULT 0, tax TEXT NOT NULL, disc TEXT,
+  mods TEXT, note TEXT, station TEXT, ticket TEXT, state TEXT NOT NULL DEFAULT 'new', added INTEGER NOT NULL, sent INTEGER, ready INTEGER, served INTEGER, voided INTEGER, reason TEXT, void_by TEXT, staff_name TEXT);
+CREATE INDEX order_item_order ON order_item(order_uid, n);
+CREATE INDEX order_item_state ON order_item(state, sent);
+CREATE INDEX order_item_ready ON order_item(ready) WHERE ready IS NOT NULL;
+CREATE INDEX order_item_voided ON order_item(voided) WHERE voided IS NOT NULL;
+`;
+
 export type Row = Record<string, any>;
 
 export class Db {
@@ -85,8 +117,8 @@ export class Db {
     // FULL: a finished sale survives a power cut.
     this.raw.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA cache_size=-65536; PRAGMA temp_store=MEMORY; PRAGMA busy_timeout=5000;');
     const version = (this.raw.prepare('PRAGMA user_version').get() as Row).user_version;
-    if (version === 0) this.raw.exec(`BEGIN; ${SCHEMA} PRAGMA user_version=1; COMMIT;`);
-    else if (version > 1) throw new Error('This data was saved by a newer version of Pizza POS. Update the app to open it.');
+    if (version < 2) this.raw.exec(`BEGIN; ${version ? '' : SCHEMA} ${RESTAURANT} PRAGMA user_version=2; COMMIT;`);
+    else if (version > 2) throw new Error('This data was saved by a newer version of Pizza RES-POS. Update the app to open it.');
     this.raw.exec("CREATE VIRTUAL TABLE temp.product_words USING fts5vocab('main', 'product_fts', 'row')");
     if (kept) this.wentBack(kept);
   }

@@ -23,7 +23,7 @@ export function escpos(blocks: Block[], width: 58 | 80, x: { cut: boolean; drawe
   if (x.cut) put(Buffer.from([GS, 0x56, 66, 0]));
   return Buffer.concat(out);
 }
-export async function send(printer: Device['printer'], data: Buffer) {
+export async function send(printer: Pick<Device['printer'], 'kind' | 'target'>, data: Buffer) {
   if (printer.kind === 'network') {
     const [host, port] = printer.target.split(':');
     if (!host) fail('Enter the address of the receipt printer in Settings.');

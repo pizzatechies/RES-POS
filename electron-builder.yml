@@ -1,21 +1,21 @@
-appId: org.dpdns.pizzatechnologies.pos
-productName: Pizza POS
+appId: org.dpdns.pizzatechnologies.respos
+productName: Pizza RES-POS
 copyright: Pizza Technologies
 directories: { output: release, buildResources: build }
 files: [dist/**, package.json]
 npmRebuild: false
 win:
   target: [{ target: nsis, arch: [x64, arm64] }]
-nsis: { artifactName: 'Pizza-POS-${version}-windows-setup.${ext}', oneClick: true, perMachine: false }
+nsis: { artifactName: 'Pizza-RES-POS-${version}-windows-setup.${ext}', oneClick: true, perMachine: false }
 linux:
   target: [{ target: AppImage, arch: [x64, arm64] }, { target: deb, arch: [x64, arm64] }]
   category: Office
-  executableName: pizza-pos
-  artifactName: 'Pizza-POS-${version}-linux-${arch}.${ext}'
+  executableName: pizza-res-pos
+  artifactName: 'Pizza-RES-POS-${version}-linux-${arch}.${ext}'
 mac:
   target: [{ target: dmg, arch: universal }]
   category: public.app-category.business
-  artifactName: 'Pizza-POS-${version}-mac-${arch}.${ext}'
+  artifactName: 'Pizza-RES-POS-${version}-mac-${arch}.${ext}'
   # Signed for this computer only. Replace "-" with a Developer ID certificate to remove the first-open warning.
   identity: '-'
   hardenedRuntime: false

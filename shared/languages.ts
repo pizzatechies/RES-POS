@@ -14,7 +14,7 @@ Sign out|Ondoka|Se déconnecter|Salir|Sair|تسجيل الخروج
 A manager needs to approve this.|Meneja anahitaji kuidhinisha hili.|Un responsable doit approuver.|Un encargado debe aprobarlo.|Um gerente precisa de aprovar.|يلزم موافقة المدير.
 Someone else|Mtu mwingine|Quelqu’un d’autre|Otra persona|Outra pessoa|شخص آخر
 Who is signing in?|Nani anaingia?|Qui se connecte ?|¿Quién entra?|Quem vai entrar?|من يسجّل الدخول؟
-Set up Pizza POS|Sanidi Pizza POS|Configurer Pizza POS|Configurar Pizza POS|Configurar o Pizza POS|إعداد Pizza POS
+Set up Pizza RES-POS|Sanidi Pizza RES-POS|Configurer Pizza RES-POS|Configurar Pizza RES-POS|Configurar o Pizza RES-POS|إعداد Pizza RES-POS
 Language|Lugha|Langue|Idioma|Idioma|اللغة
 Is this the main computer for the shop?|Je, hii ndiyo kompyuta kuu ya duka?|Est-ce l’ordinateur principal du magasin ?|¿Es este el ordenador principal de la tienda?|Este é o computador principal da loja?|هل هذا هو الحاسوب الرئيسي للمتجر؟
 Yes, this is the shop computer|Ndiyo, hii ni kompyuta ya duka|Oui, c’est l’ordinateur du magasin|Sí, es el ordenador de la tienda|Sim, é o computador da loja|نعم، هذا حاسوب المتجر

@@ -7,7 +7,7 @@ import pkg from '../package.json' with { type: 'json' };
 export interface Running { service: Service; url: string; port: number; close: () => Promise<void> }
 export async function start(x: { dir: string; web: string; port?: number; host?: string; quiet?: boolean }): Promise<Running> {
   setVersion(pkg.version);
-  const service = new Service(x.dir), { app } = service, port = x.port ?? 4590;
+  const service = new Service(x.dir), { app } = service, port = x.port ?? 4690;
   let server: Server;
   const listen = () => new Promise<number>((ok, no) => {
     // Other devices are let in only when the owner turns that on.
@@ -26,9 +26,10 @@ export async function start(x: { dir: string; web: string; port?: number; host?:
   const timers = [
     every(2000, () => service.till.active && service.till.tick()),
     every(5000, () => app.device.mode === 'shop' && service.jobs.run()),
+    every(2000, () => app.device.mode === 'shop' && service.tickets.run()),
     every(8000, () => app.device.mode === 'shop' && service.etims.flush()),
     every(600_000, () => app.device.mode === 'shop' && app.settings.backup.on && app.now() - app.db.meta('lastBackup', 0) > 20 * 3600_000 && backupNow(app)),
   ];
-  if (!x.quiet) console.log(`Pizza POS ${pkg.version} is running at http://127.0.0.1:${app.status.port}`);
+  if (!x.quiet) console.log(`Pizza RES-POS ${pkg.version} is running at http://127.0.0.1:${app.status.port}`);
   return { service, port: app.status.port, url: `http://127.0.0.1:${app.status.port}`, close: async () => { timers.forEach(clearInterval); await stop(); app.db.close(); } };
 }

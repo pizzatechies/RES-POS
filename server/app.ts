@@ -8,7 +8,7 @@ export class ApiError extends Error {
 export const fail = (message: string, status = 400, data = {}): never => { throw new ApiError(status, message, data); };
 export const need = (perm: Perm): never => { throw new ApiError(403, 'A manager needs to approve this.', { need: perm }); };
 
-export interface Staff { id: number; name: string; role: string; perms: Perm[] }
+export interface Staff { id: number; name: string; role: string; perms: Perm[]; approved?: { perm: Perm; name: string }[] }
 /** This computer's own identity. Never shared with other computers. */
 export interface Device {
   mode: 'new' | 'shop' | 'till'; name: string; code: string; share: boolean;

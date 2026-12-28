@@ -17,7 +17,7 @@ export function Setup() {
   const go = (fn: () => Promise<unknown>) => async (e: React.FormEvent) => { e.preventDefault(); setBusy(true); await core.attempt(async () => { await fn(); await core.reload(); }); setBusy(false); };
   return (
     <CoreContext value={{ ...core, t }}><div className="door" dir={f.language === 'ar' ? 'rtl' : 'ltr'}><main><div className="card">
-      <div className="bar"><h1 className="grow">{t('Set up Pizza POS')}</h1><select className="bare" style={{ width: 'auto' }} aria-label={t('Language')} value={f.language} onChange={(e) => set({ language: e.target.value })}>{Object.entries(LANGUAGES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+      <div className="bar"><h1 className="grow">{t('Set up Pizza RES-POS')}</h1><select className="bare" style={{ width: 'auto' }} aria-label={t('Language')} value={f.language} onChange={(e) => set({ language: e.target.value })}>{Object.entries(LANGUAGES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
       {!mode && <>
         <p>{t('Is this the main computer for the shop?')}</p>
         <button className="btn main big" onClick={() => setMode('shop')}>{t('Yes, this is the shop computer')}</button>

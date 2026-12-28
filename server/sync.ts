@@ -5,13 +5,13 @@ import { record, type SaleBundle } from './sales.ts';
 
 const hash = (t: string) => createHash('sha256').update(t).digest('hex');
 const pick = (r: Row, keys: string[]) => Object.fromEntries(keys.filter((k) => r[k] !== undefined).map((k) => [k, r[k]]));
-const SALE = 'uid no kind ref_uid at till staff_id staff_name customer_id customer_name buyer_pin subtotal discount tax rounding total cost taxes points shift_uid reason restock copies'.split(' ');
-const ITEM = 'sale_uid n product_id name unit price qty gross discount tax_code tax total cost'.split(' ');
+const SALE = 'uid no kind ref_uid at till staff_id staff_name customer_id customer_name buyer_pin subtotal discount tax rounding total cost taxes points shift_uid reason restock copies order_uid dining tip tip_kind tip_label'.split(' ');
+const ITEM = 'sale_uid n product_id name unit price qty gross discount tax_code tax total cost mods note uses order_item'.split(' ');
 const PAY = 'sale_uid n method label kind amount tendered ref'.split(' ');
 const SHIFT = 'uid till staff_name opened closed float counted report'.split(' ');
 const MOVE = 'uid shift_uid at amount reason staff_name'.split(' ');
-const PRODUCT = 'id sku name price cost tax category_id unit weighed open_price track stock low promo promo_from promo_to active extra rev'.split(' ');
-const COPIED = { staff: 'id name pin role active rev', category: 'id name color sort active rev', customer: 'id name phone email card tax_pin points balance credit_limit active created rev' };
+const PRODUCT = 'id sku name price cost tax category_id unit weighed open_price track stock low promo promo_from promo_to active extra sold station choices recipe rev'.split(' ');
+const COPIED = { staff: 'id name pin role active rev', category: 'id name color sort active rev', choice: 'id name min max options active rev', customer: 'id name phone email card tax_pin points balance credit_limit active created rev' };
 
 /** The shop computer's half: pairing tills, handing out changes, taking in their sales. */
 export class ShopSide {
@@ -99,7 +99,7 @@ export class TillSide {
   async join(url: string, code: string, name: string) {
     let base = url.trim().replace(/\/+$/, '');
     if (!/^https?:\/\//.test(base)) base = `http://${base}`;
-    if (!/:\d+$/.test(base)) base += ':4590';
+    if (!/:\d+$/.test(base)) base += ':4690';
     const r = await this.call('POST', '/api/sync/pair', { code, name }, { url: base });
     this.app.saveDevice({ mode: 'till', shopUrl: base, token: r.token, code: r.code, name: name || r.code });
     await this.pull();
