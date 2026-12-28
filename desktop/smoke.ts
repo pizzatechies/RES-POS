@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { app, type BrowserWindow } from 'electron';
 import type { Running } from '../server/main.ts';
 
-/** Sets up a shop, searches, sells and looks at the real window, all inside the packaged app. Throws if anything is off. */
+/** Sets up a shop that also serves food, searches, sells, serves a table and looks at the real window, all inside the packaged app. Throws if anything is off. */
 export async function smoke(win: BrowserWindow, run: Running, file: string) {
   let cookie = '';
   const call = async (method: string, path: string, body?: unknown): Promise<any> => {
@@ -14,13 +14,23 @@ export async function smoke(win: BrowserWindow, run: Running, file: string) {
     return data;
   };
   const must = (ok: unknown, what: string) => { if (!ok) throw new Error(`Smoke check failed: ${what}`); };
-  await call('POST', '/api/setup', { shop: 'Smoke Test Mart', country: 'KE', currency: 'KES', decimals: 2, locale: 'en-KE', language: 'en', owner: 'Test', pin: '1234', demo: true });
+  await call('POST', '/api/setup', { type: 'both', shop: 'Smoke Test Mart', country: 'KE', currency: 'KES', decimals: 2, locale: 'en-KE', language: 'en', owner: 'Test', pin: '1234', demo: true });
   await call('POST', '/api/login', { id: 1, pin: '1234' });
   const [milk] = (await call('GET', '/api/products?q=fresh%20mil')).rows;
   must(milk?.name === 'Fresh milk 500ml', 'name search');
   await call('POST', '/api/shift/open', { float: 0 });
   const sale = await call('POST', '/api/checkout', { uid: randomUUID(), lines: [{ productId: milk.id, qty: 2000 }], total: 12000, payments: [{ method: 'cash', amount: 12000 }] });
   must(sale.no === 'T1-000001' && (await call('GET', '/api/scan/6161100100015')).product.stock === 58_000, 'sale and stock');
+  // A table: order, cook, serve, pay.
+  const table = (await call('GET', '/api/floor')).areas[0].tables[0], dish = (await call('GET', '/api/products?menu=1&q=ugali')).rows[0], order = randomUUID();
+  await call('POST', '/api/orders', { uid: order, kind: 'table', tableId: table.id, guests: 2 });
+  await call('POST', `/api/orders/${order}/items`, { items: [{ uid: randomUUID(), productId: dish.id, qty: 1000, note: 'No salt' }], send: true });
+  const [slip] = (await call('GET', '/api/kitchen')).tickets;
+  must(slip?.table === table.name && slip.items[0].note === 'No salt', 'the kitchen screen');
+  await call('POST', '/api/kitchen/done', { items: slip.items.map((i: { uid: string }) => i.uid) });
+  await call('POST', `/api/orders/${order}/served`, {});
+  const meal = await call('POST', '/api/checkout', { uid: randomUUID(), order, lines: [], total: dish.price, payments: [{ method: 'cash', amount: dish.price }] });
+  must(meal.dining.table === table.name && !(await call('GET', '/api/floor')).orders.length, 'paying for a table');
   must((await call('POST', '/api/backups')).files.length === 1, 'backup');
   await win.webContents.session.cookies.set({ url: run.url, name: 'pos', value: cookie.split('=')[1], httpOnly: true, sameSite: 'strict' });
   await win.loadURL(run.url);
@@ -51,5 +61,5 @@ export async function smoke(win: BrowserWindow, run: Running, file: string) {
   // Scanners on a serial cable: the app must be able to list this computer's ports, even when there are none.
   const list = (await Promise.race([win.webContents.executeJavaScript('window.posDesktop.serial(null)'), new Promise<any>((_, no) => setTimeout(() => no(new Error('Smoke check failed: asking for the serial ports never answered')), 10_000))])).ports as unknown[];
   must(Array.isArray(list), 'serial ports');
-  writeFileSync(file, JSON.stringify({ ok: true, ...seen, keyboardScanner: true, serialPorts: list.length, drawnAfter, graphics, platform: process.platform, arch: process.arch, electron: process.versions.electron, node: process.versions.node, printers: (await win.webContents.getPrintersAsync()).length }, null, 1));
+  writeFileSync(file, JSON.stringify({ ok: true, ...seen, tableServed: true, keyboardScanner: true, serialPorts: list.length, drawnAfter, graphics, platform: process.platform, arch: process.arch, electron: process.versions.electron, node: process.versions.node, printers: (await win.webContents.getPrintersAsync()).length }, null, 1));
 }

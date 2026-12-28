@@ -1,8 +1,8 @@
 # Pizza RES-POS
 
-Supermarket point of sale for Windows, Linux and macOS, by [Pizza Technologies](https://pizzatechnologies.dpdns.org).
+Point of sale for restaurants, cafés, bars, shops and supermarkets, on Windows, Linux and macOS. By [Pizza Technologies](https://pizzatechnologies.dpdns.org).
 
-Selling works without internet. All data stays in the shop. Everything a shop changes (look, words, taxes, payment types, receipts, roles, points) is changed in **Settings**, not in code.
+Selling works without internet. All data stays with the business. Everything an owner changes (look, words, taxes, payment types, receipts, roles, floor plan, kitchen, points) is changed in **Settings**, not in code.
 
 ## Install
 
@@ -16,14 +16,35 @@ Installers are built by the "Test and build installers" workflow in the **Action
 
 The warnings appear because the installers are not signed with a paid certificate. To remove them for customers, buy a Windows code-signing certificate and join the Apple Developer Program, then add both to `electron-builder.yml`.
 
-On first start choose **Yes, this is the shop computer**, pick the country, and set the owner's PIN.
+On first start choose **Yes, this is the shop computer**, say whether it is a restaurant, a shop or both, pick the country, and set the owner's PIN. The kind of business can be changed later in **Settings, Shop**.
+
+## Restaurant
+
+**Set it up**
+
+1. **Settings, Tables and tips:** draw the floor plan. Add areas and tables, drag each table to its place, and set its seats and shape. Service charge and tips are on the same page.
+2. **Settings, Kitchen:** add a station for each place food is made, such as Kitchen, Grill and Bar. Every station has its own screen. Add a network printer if you want paper tickets, and switch on **This station works from paper only** if nobody there uses a screen.
+3. **Products:** for each dish, choose where it is made, which choices it offers (sizes, extras, how it is cooked) and its recipe. Selling the dish then takes its ingredients out of stock.
+4. **Settings, Staff and roles:** a Waiter and a Cook role are ready. A waiter takes orders but does not take payment unless you allow it.
+
+**Use it**
+
+- **Tables:** tap a table, add dishes, then **Send to the kitchen**. Colours show which tables are free, waiting for food, ready to be served, eating and waiting to pay. Takeaway and delivery orders sit beside the plan.
+- **Kitchen:** open this page on a screen or tablet in the kitchen and choose its station. Tap **Ready** and the waiter is told.
+- **Paying:** split the bill by what each guest had or evenly, add a tip, and use any mix of payment types. The parts always add up to the whole bill.
+- **Till:** counter sales work too, for eating there or taking away. The receipt carries a number to call.
+- Cancelling food the kitchen has started needs a manager and a reason, and shows in **Reports**.
+
+Orders, tables and the kitchen live on the shop computer. If it is off, other tills can still sell at the counter, but tables and kitchen screens wait until it is back, and the till says so. If a kitchen printer is off, tickets wait and print in order when it returns.
+
+Not included yet: M-Pesa payment requests sent to the guest's phone, online table booking, and links to delivery apps.
 
 ## More tills, phones and tablets
 
 1. On the shop computer: **Settings, Tills and phones**, turn on **Let other devices in the shop connect**, then **Connect a till**.
 2. On the new computer: install Pizza RES-POS, choose **No, join a shop that is already set up**, and type the address and code.
 
-Each till keeps its own copy. If the shop computer or network is off, tills keep selling and send their sales when it returns. Selling on credit, spending points, refunds and reports need the shop computer. Phones and tablets open the same address in a browser and need the shop computer on.
+Each till keeps its own copy. If the shop computer or network is off, tills keep selling and send their sales when it returns. Selling on credit, spending points, refunds and reports need the shop computer. Phones and tablets, such as a waiter's phone or a kitchen tablet, open the same address in a browser and need the shop computer on.
 
 Use a private Wi-Fi with a password. Traffic between tills is not encrypted, and a connected till is trusted.
 
@@ -51,7 +72,7 @@ Scanners that only offer the USB "HID POS" or "OPOS" mode have to be switched to
 
 ## Points
 
-Pizza RES-POS can keep the points itself, or use the supermarket's existing system: **Settings, Points, Another points system**. The other system needs a web API that can look up a card, add points and use points. Enter its address, key and paths, then **Test the connection**. `{{card}}`, `{{points}}`, `{{amount}}` and `{{receipt}}` are filled in. Points earned during an outage are queued and sent later, each with an `Idempotency-Key` so a repeat can be ignored.
+Pizza RES-POS can keep the points itself, or use the supermarket's existing system: **Settings, Points, Another points system**. The other system needs a web API that can look up a card, add points and use points. Enter its address, key and paths, then **Test the connection**. `{{card}}`, `{{points}}`, `{{amount}}` and `{{receipt}}` are filled in. Most supermarket chains do not publish such an API, so the chain has to agree and give you its address and a key. Points earned during an outage are queued and sent later, each with an `Idempotency-Key` so a repeat can be ignored.
 
 ## KRA eTIMS receipts (Kenya)
 
@@ -85,7 +106,7 @@ Needs Node 22.18 or later.
 npm ci
 npm run build
 npm start          # http://127.0.0.1:4690, data in ./data
-npm test           # engine, eTIMS (simulated KRA server), tills, points, import
+npm test           # engine, restaurant, eTIMS (simulated KRA server), tills, points, import
 npm run test:browser
 npm run bench 1000000
 npm run package    # installers for the system you are on, in ./release
@@ -98,6 +119,12 @@ npm run package    # installers for the system you are on, in ./release
 | `web/` | The screens |
 | `desktop/` | The installed app |
 
-Translations are in `shared/languages.ts`. The till, payment, cash-up and receipt words are translated into Kiswahili, French, Spanish, Portuguese and Arabic; back-office screens are in English. Have a native speaker check them before selling in a new market.
+Translations are in `shared/languages.ts`. The till, tables, orders, kitchen, payment, cash-up and receipt words are translated into Kiswahili, French, Spanish, Portuguese and Arabic; back-office screens are in English. Have a native speaker check them before selling in a new market.
 
-The speed measurements and design are in [`docs/superpowers`](docs/superpowers/specs/2026-12-28-pizza-pos-design.md).
+The selling engine is shared with Pizza POS, the supermarket-only app. A fix made in one has to be copied to the other.
+
+## Speed
+
+Being measured on this version. Run `npm run bench 10000000` to measure it yourself.
+
+The design is in [`docs/superpowers`](docs/superpowers/specs/2026-12-28-restaurant-pos-design.md).
