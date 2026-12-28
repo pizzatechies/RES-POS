@@ -39,4 +39,4 @@ Pizza Technologies" and the link. Restaurant screens appear only when `settings.
 - [x] 7. Look: palette, type, shell. `Shelf.tsx` shared by till and order.
 - [x] 8. `Tables.tsx`, `Order.tsx`, `Pay.tsx`, `Kitchen.tsx`, settings for tables, kitchen and service, product form. Browser tests with screenshots.
 - [x] 9. Reports, translations, desktop smoke check, installers workflow, README.
-- [ ] 10. 10,000,000 product measurement, review, push, installers built on all three systems.
+- [x] 10. 10,000,000 product measurement, review, push, installers built on all three systems.

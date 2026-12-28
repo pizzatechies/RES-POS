@@ -125,6 +125,17 @@ The selling engine is shared with Pizza POS, the supermarket-only app. A fix mad
 
 ## Speed
 
-Being measured on this version. Run `npm run bench 10000000` to measure it yourself.
+Measured with 10,000,000 products on a 4-core Linux machine with 15 GB of memory. Run `npm run bench 10000000` to measure your own.
+
+| | Typical | Slowest 1% |
+| --- | --- | --- |
+| Scan a barcode | 0.02 ms | 0.06 ms |
+| Search by two words | 37 ms | 51 ms |
+| Search by three words | 42 ms | 91 ms |
+| Finish a 20-item sale | 2.3 ms | 17 ms |
+| Send 4 dishes to the kitchen | 0.9 ms | 3.3 ms |
+| Pay for a kitchen order | 1.8 ms | 4.8 ms |
+
+Importing all ten million from a CSV file took about 7 minutes, during which other tills waited at most 1 second. The database was 1.9 GB and the app used 261 MB of memory. These are the engine's own times, without drawing the screen or printing.
 
 The design is in [`docs/superpowers`](docs/superpowers/specs/2026-12-28-restaurant-pos-design.md).
