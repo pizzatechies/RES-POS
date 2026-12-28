@@ -8,7 +8,9 @@ export interface Use { id: number; qty: number }
 export interface Mod { id: string; name: string; price: number; use?: Use[] }
 export interface Choice { id: number; name: string; min: number; max: number; options: Mod[] }
 
-export const listChoices = (app: App): Choice[] => app.db.all('SELECT id,name,min,max,options FROM choice WHERE active=1 ORDER BY name').map((c) => ({ ...c, options: JSON.parse(c.options) }) as Choice);
+/** Ingredients with the names people know them by, for the screens that edit them. */
+export const named = (app: App, use: Use[]) => use.map((u) => ({ ...u, ...(app.db.get('SELECT name,unit,cost FROM product WHERE id=?', u.id) ?? { name: '?' }) }));
+export const listChoices = (app: App): Choice[] => app.db.all('SELECT id,name,min,max,options FROM choice WHERE active=1 ORDER BY name').map((c) => ({ ...c, options: JSON.parse(c.options).map((o: Mod) => (o.use ? { ...o, use: named(app, o.use) } : o)) }) as Choice);
 
 function checkUse(app: App, use: unknown): Use[] {
   const out = new Map<number, number>();

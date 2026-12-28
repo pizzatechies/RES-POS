@@ -1,7 +1,7 @@
 import type { Row } from './db.ts';
 import { type App, type Staff, fail } from './app.ts';
 import { addJob } from './jobs.ts';
-import { checkRecipe, type Use } from './menu.ts';
+import { checkRecipe, type Use, named } from './menu.ts';
 import { codesFrom } from '../shared/scanner.ts';
 import type { ScaleRule } from '../shared/settings.ts';
 
@@ -21,6 +21,7 @@ export function getProduct(app: App, id: number, full = false) {
   const out = shape(app, p);
   if (full) {
     out.codes = codesOf(app, id);
+    out.recipe = named(app, out.recipe);
     out.moves = app.db.all('SELECT at,qty,kind,ref,supplier,note,staff_name FROM stock_move WHERE product_id=? ORDER BY id DESC LIMIT 20', id);
   }
   return out;

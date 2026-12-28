@@ -22,6 +22,13 @@ export function useScan(take: (s: Scan) => void) {
 
 let sound = true, audio: AudioContext | null = null;
 export const setSound = (on: boolean) => { sound = on; };
+/** Two rising notes: a new order for the kitchen. */
+export function chime() {
+  try {
+    audio ??= new AudioContext(); void audio.resume();
+    for (const [i, hz] of [660, 990].entries()) { const o = audio.createOscillator(), g = audio.createGain(), at = audio.currentTime + i * 0.18; o.frequency.value = hz; g.gain.setValueAtTime(0.25, at); g.gain.exponentialRampToValueAtTime(0.001, at + 0.5); o.connect(g).connect(audio.destination); o.start(at); o.stop(at + 0.5); }
+  } catch { /* this computer has no sound */ }
+}
 /** Cashiers look at the goods, not the screen, so a scan that did not work has to be heard. */
 export function beep() {
   if (!sound) return;

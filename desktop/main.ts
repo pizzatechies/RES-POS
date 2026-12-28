@@ -14,7 +14,7 @@ let win: BrowserWindow | null = null, run: Running | null = null, leaving = fals
 const ours = (url: string) => !!run && new URL(url).origin === run.url;
 
 function open() {
-  win = new BrowserWindow({ width: 1366, height: 820, minWidth: 360, minHeight: 520, show: !report, backgroundColor: '#eaf0f0', autoHideMenuBar: true, title: 'Pizza RES-POS', webPreferences: { preload: join(import.meta.dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false } });
+  win = new BrowserWindow({ width: 1366, height: 820, minWidth: 360, minHeight: 520, show: !report, backgroundColor: '#0c0a10', autoHideMenuBar: true, title: 'Pizza RES-POS', webPreferences: { preload: join(import.meta.dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false } });
   // The till never leaves its own pages. Links such as the Pizza Technologies website open in the normal browser.
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) void shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!ours(url)) e.preventDefault(); });

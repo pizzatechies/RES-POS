@@ -30,4 +30,4 @@ export class Jobs {
     } finally { this.busy = false; }
   }
 }
-export const waitingJobs = (app: App) => app.db.all('SELECT kind, count(*) n, max(error) error FROM job GROUP BY kind');
+export const waitingJobs = (app: App) => app.db.all("SELECT kind, count(*) n, max(error) error FROM job WHERE kind<>'kitchen' GROUP BY kind");

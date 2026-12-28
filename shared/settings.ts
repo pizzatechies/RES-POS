@@ -27,7 +27,7 @@ export const defaults = {
   business: { type: 'shop' as 'shop' | 'restaurant' | 'both' },
   shop: { name: 'My Supermarket', address: '', phone: '', email: '', taxId: '', logo: '' },
   country: 'KE', locale: 'en-KE', language: 'en', currency: 'KES', decimals: 2,
-  theme: { accent: '#e8bb5c', mode: 'dark' as 'auto' | 'light' | 'dark', density: 'comfortable' as 'comfortable' | 'compact', cartSide: 'right' as 'right' | 'left', corners: 10 },
+  theme: { accent: '#e8bb5c', mode: 'dark' as 'auto' | 'light' | 'dark', density: 'comfortable' as 'comfortable' | 'compact', cartSide: 'right' as 'right' | 'left', corners: 14 },
   taxes: [{ code: 'A', name: 'Tax', rate: 0 }] as Tax[],
   taxInclusive: true, defaultTax: 'A', cashRounding: 1,
   payments: [

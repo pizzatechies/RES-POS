@@ -13,13 +13,15 @@ export function CashMove({ onClose, onDone }: { onClose: () => void; onDone?: ()
     <div className="tabs"><button type="button" aria-pressed={out} onClick={() => setOut(true)}>{t('Taking cash out')}</button><button type="button" aria-pressed={!out} onClick={() => setOut(false)}>{t('Putting cash in')}</button></div>
     <Field label={`${t('Amount')} (${s.currency})`}><MoneyInput autoFocus value={v} onChange={setV} /></Field><Field label={t('What for?')}><input required value={why} onChange={(e) => setWhy(e.target.value)} /></Field><button className="btn main big" disabled={!v}>{t('Save')}</button></form></Dialog>;
 }
+/** Reports closed before tips were counted have none. */
+const tips = (r: Row): Row[] => (Array.isArray(r.tips) ? r.tips : []);
 /** The X or Z report as paper. */
 export function reportBlocks(r: Row, { t, plain, s }: Pick<Core, 't' | 'plain' | 's'>): Block[] {
   const when = (n: number) => new Date(n).toLocaleString(s.locale, { dateStyle: 'short', timeStyle: 'short' }), row = (l: string, v: string, bold = false): Block => ({ k: 'row', l, r: v, bold }), head = (v: string): Block[] => [{ k: 'rule' }, { k: 'text', v, bold: true }];
   return [{ k: 'text', v: r.shop, align: 'center', bold: true, size: 'big' }, ...(r.taxId ? [{ k: 'text', v: `PIN: ${r.taxId}`, align: 'center' } as Block] : []), { k: 'text', v: r.no ? `${t('Z report')} ${r.no}` : t('X report'), align: 'center', bold: true }, { k: 'rule' },
     row(t('Till'), r.till), row(t('Opened by'), r.staff), row(t('Opened'), when(r.opened)), row(r.closed ? t('Closed') : t('Printed'), when(r.closed ?? r.at)),
     ...head(t('Sales')), row(`${t('Sales')} (${r.sales.n})`, plain(r.sales.total)), row(`${t('Refunds')} (${r.refunds.n})`, plain(-r.refunds.total)), row(t('Net sales'), plain(r.sales.total - r.refunds.total), true), row(t('Discounts'), plain(r.sales.discount)), row(t('Items sold'), String(r.items)), row(`${t('Copies printed')} (${r.sales.copies})`, plain(r.sales.copiesTotal)), row(t('Held sales'), String(r.held)),
-    ...head(t('Payments')), ...r.payments.map((p: Row) => row(t(p.label), plain(p.sales - p.refunds))), ...head(t('Tax')), { k: 'cols', v: [t('Rate'), t('Before tax'), t('Tax')] }, ...r.taxes.map((x: Row): Block => ({ k: 'cols', v: [`${x.code} ${x.rate}%`, plain(x.taxable - x.refundTaxable), plain(x.tax - x.refundTax)] })),
+    ...head(t('Payments')), ...r.payments.map((p: Row) => row(t(p.label), plain(p.sales - p.refunds))), ...tips(r).map((p) => row(`${t('Tips')}, ${t(p.label)}`, plain(p.total))), ...head(t('Tax')), { k: 'cols', v: [t('Rate'), t('Before tax'), t('Tax')] }, ...r.taxes.map((x: Row): Block => ({ k: 'cols', v: [`${x.code} ${x.rate}%`, plain(x.taxable - x.refundTaxable), plain(x.tax - x.refundTax)] })),
     ...(r.groups.length ? [...head(t('Categories')), ...r.groups.map((g: Row) => row(g.name, plain(g.total)))] : []),
     ...head(t('Cash drawer')), row(t('Opening cash'), plain(r.float)), ...r.moves.map((m: Row) => row(m.reason, plain(m.amount))), row(t('Should be in the drawer'), plain(r.expected), true), ...(r.counted === null || r.counted === undefined ? [] : [row(t('Counted'), plain(r.counted), true), row(t('Difference'), plain(r.counted - r.expected), true)])];
 }

@@ -1,26 +1,27 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { LANGUAGES, wordsFor } from '../../shared/words.ts';
 import { WORDS } from '../../shared/wordlist.ts';
-import { KENYA_TAXES, PERMS, TILL_ACTIONS, type Perm, type Settings } from '../../shared/settings.ts';
+import { KENYA_TAXES, PERMS, serves, TILL_ACTIONS, type Perm, type Settings } from '../../shared/settings.ts';
 import { buildReceipt } from '../../shared/receipt.ts';
 import { api, Check, Dialog, dress, Field, MoneyInput, useCore, useLoad, type Row } from './core.tsx';
 import { Paper, printPaper } from './Receipt.tsx';
 import { ItemClass } from './Products.tsx';
-import { countries, currencies } from './Setup.tsx';
+import { countries, currencies, Kinds } from './Setup.tsx';
 import { State } from './Sales.tsx';
+import { Dining, Stations } from './Food.tsx';
 import { cablesWork, connectCable, forgetCable, listPorts, useCable, type Cable } from './cable.ts';
 import { beep, useScan } from './scan.ts';
 import { gtinOk, type Scan } from '../../shared/scanner.ts';
 
-const SECTIONS: [string, string, Perm, () => ReactNode][] = [['shop', 'Shop', 'settings', Shop], ['look', 'Look', 'settings', Look], ['till', 'Till screen', 'settings', TillScreen], ['money', 'Money and tax', 'settings', MoneyTax], ['pay', 'Payment types', 'settings', Payments], ['receipt', 'Receipt', 'settings', ReceiptLook], ['printer', 'Printer', 'settings', Printer], ['scanner', 'Scanner', 'settings', Scanner], ['points', 'Points', 'settings', Points], ['etims', 'KRA eTIMS', 'settings', Etims],
+const SECTIONS: [string, string, Perm, () => ReactNode][] = [['shop', 'Shop', 'settings', Shop], ['look', 'Look', 'settings', Look], ['floor', 'Tables and tips', 'settings', Dining], ['kitchen', 'Kitchen', 'settings', Stations], ['till', 'Till screen', 'settings', TillScreen], ['money', 'Money and tax', 'settings', MoneyTax], ['pay', 'Payment types', 'settings', Payments], ['receipt', 'Receipt', 'settings', ReceiptLook], ['printer', 'Printer', 'settings', Printer], ['scanner', 'Scanner', 'settings', Scanner], ['points', 'Points', 'settings', Points], ['etims', 'KRA eTIMS', 'settings', Etims],
   ['staff', 'Staff and roles', 'staff', Staff], ['tills', 'Tills and phones', 'settings', Tills], ['words', 'Words', 'settings', Words], ['backup', 'Backups', 'settings', Backups]];
 
-export function SettingsPage() {
-  const { t, can, s, boot } = useCore(), list = SECTIONS.filter((x) => can(x[2]) && (x[0] !== 'etims' || s.country === 'KE' || s.etims.ready)), [at, setAt] = useState(list[0]?.[0]), now = list.find((x) => x[0] === at) ?? list[0], Body = now[3];
+export function SettingsPage({ at: open }: { at?: string }) {
+  const { t, can, s, boot } = useCore(), list = SECTIONS.filter((x) => can(x[2]) && (x[0] !== 'etims' || s.country === 'KE' || s.etims.ready) && (serves(s) || !['floor', 'kitchen'].includes(x[0]))), [at, setAt] = useState(open ?? list[0]?.[0]), now = list.find((x) => x[0] === at) ?? list[0], Body = now[3];
   return <div className="page"><h1>{t('Settings')}</h1><div className="split"><div className="tabs" role="tablist">{list.map(([k, v]) => <button key={k} role="tab" aria-selected={k === now[0]} onClick={() => setAt(k)}>{t(v)}</button>)}</div><div className="form" role="tabpanel" style={{ gap: 20 }}><Body key={now[0]} /><p className="soft">Pizza RES-POS {boot.version}</p></div></div></div>;
 }
 /** A copy of the settings to edit. Nothing changes for anyone until it is saved. */
-function useDraft<K extends keyof Settings>(...keys: K[]) {
+export function useDraft<K extends keyof Settings>(...keys: K[]) {
   const { s, attempt, reload, say, t } = useCore(), first = () => structuredClone(Object.fromEntries(keys.map((k) => [k, s[k]])) as Pick<Settings, K>), [d, setD] = useState(first), [busy, setBusy] = useState(false), changed = JSON.stringify(d) !== JSON.stringify(first());
   const save = async () => { setBusy(true); if (await attempt(() => api('PUT', '/api/settings', d))) { await reload(); say('Saved'); } setBusy(false); };
   return { d, set: (x: Partial<Pick<Settings, K>>) => setD({ ...d, ...x }), changed, save, reset: () => setD(first()), bar: <div className="bar"><button type="button" className="btn main" disabled={!changed || busy} onClick={save}>{t('Save changes')}</button>{changed && <button type="button" className="btn" onClick={() => setD(first())}>{t('Undo')}</button>}</div> };
@@ -31,18 +32,19 @@ function Picture({ label, hint, value, onChange }: { label: string; hint?: strin
   const read = async (f?: File) => { if (!f) return; const url = URL.createObjectURL(f), img = new Image(); try { img.src = url; await img.decode(); const k = Math.min(1, 480 / Math.max(img.width || 480, img.height || 480)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round((img.width || 480) * k)); c.height = Math.max(1, Math.round((img.height || 480) * k)); c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height); onChange(c.toDataURL('image/png')); } catch { say('That file is not a picture this computer can read.', true); } finally { URL.revokeObjectURL(url); } };
   return <div className="field">{label}<div className="bar">{value && <img src={value} alt="" style={{ maxHeight: 64, maxWidth: 160, background: '#fff', borderRadius: 6, padding: 4 }} />}<label className="btn">{value ? t('Change picture') : t('Choose a picture')}<input type="file" accept="image/*" hidden onChange={(e) => read(e.target.files?.[0])} /></label>{value && <button type="button" className="btn" onClick={() => onChange('')}>{t('Remove')}</button>}</div>{hint && <small>{hint}</small>}</div>;
 }
-const Section = ({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) => <section className="panel"><div><h2>{title}</h2>{hint && <p className="soft">{hint}</p>}</div>{children}</section>;
+export const Section = ({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) => <section className="panel"><div><h2>{title}</h2>{hint && <p className="soft">{hint}</p>}</div>{children}</section>;
 
 function Shop() {
-  const { t } = useCore(), { d, set, bar } = useDraft('shop', 'country', 'language', 'locale', 'productFields'), sh = (k: string) => ({ value: (d.shop as Row)[k], onChange: (e: React.ChangeEvent<any>) => set({ shop: { ...d.shop, [k]: e.target.value } }) }), [f, setF] = useState('');
-  return <><Section title={t('Shop')} hint={t('Printed at the top of every receipt.')}>
+  const { t } = useCore(), { d, set, bar } = useDraft('business', 'shop', 'country', 'language', 'locale', 'productFields'), sh = (k: string) => ({ value: (d.shop as Row)[k], onChange: (e: React.ChangeEvent<any>) => set({ shop: { ...d.shop, [k]: e.target.value } }) }), [f, setF] = useState('');
+  return <><Section title={t('Kind of business')} hint={t('Tables, orders and the kitchen show only where food is served. Nothing is lost when you change this.')}><Kinds value={d.business.type} onChange={(type) => set({ business: { type } })} /></Section>
+  <Section title={t('Shop')} hint={t('Printed at the top of every receipt.')}>
     <Field label={t('Shop name')}><input required {...sh('name')} /></Field><Field label={t('Address')}><textarea {...sh('address')} /></Field><div className="two"><Field label={t('Phone')}><input {...sh('phone')} /></Field><Field label={t('Email')}><input {...sh('email')} /></Field><Field label={t('Tax number')}><input {...sh('taxId')} /></Field></div>
     <Picture label={t('Logo')} value={d.shop.logo} onChange={(logo) => set({ shop: { ...d.shop, logo } })} />
     <div className="two"><Field label={t('Country')}><select value={d.country} onChange={(e) => set({ country: e.target.value, locale: `${d.language}-${e.target.value}` })}>{countries(d.language).map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select></Field><Field label={t('Language')}><select value={d.language} onChange={(e) => set({ language: e.target.value, locale: `${e.target.value}-${d.country}` })}>{Object.entries(LANGUAGES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field></div></Section>
     <Section title={t('Extra product details')} hint={t('Add your own boxes to every product, such as brand, shelf or supplier code.')}>{d.productFields.map((x, i) => <div className="bar" key={x.key}><input className="bare grow" aria-label={t('Name')} value={x.label} onChange={(e) => set({ productFields: d.productFields.map((y, n) => (n === i ? { ...y, label: e.target.value } : y)) })} /><button className="btn small" onClick={() => set({ productFields: d.productFields.filter((_, n) => n !== i) })}>{t('Remove')}</button></div>)}
       <form className="bar" onSubmit={(e) => { e.preventDefault(); if (f.trim()) { set({ productFields: [...d.productFields, { key: `f${Date.now().toString(36)}`, label: f.trim() }] }); setF(''); } }}><input className="bare grow" value={f} placeholder={t('Name of the detail')} aria-label={t('Name of the detail')} onChange={(e) => setF(e.target.value)} /><button className="btn">{t('Add')}</button></form></Section>{bar}</>;
 }
-const COLOURS = ['#0a5a66', '#1c5fa8', '#1f6b3a', '#b5301a', '#c96a00', '#7a2e6b', '#e0b25a', '#26323a'];
+const COLOURS = ['#e8bb5c', '#0a5a66', '#1c5fa8', '#1f6b3a', '#b5301a', '#c96a00', '#7a2e6b', '#26323a'];
 function Look() {
   const { t, s } = useCore(), { d, set, bar } = useDraft('theme'), th = d.theme, put = (x: Partial<Settings['theme']>) => set({ theme: { ...th, ...x } });
   useEffect(() => { dress({ ...s, theme: th }); return () => dress(s); }, [th, s]);

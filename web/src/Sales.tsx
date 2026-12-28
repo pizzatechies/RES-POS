@@ -42,7 +42,7 @@ function SaleDialog({ uid, onClose }: { uid: string; onClose: () => void }) {
 }
 
 export function RefundDialog({ sale: given, onClose }: { sale?: Row; onClose: () => void }) {
-  const core = useCore(), { t, s, plain, cash, attempt, miss } = core, [sale, setSale] = useState<Row | null>(given ?? null), [q, setQ] = useState(''), [qty, setQty] = useState<Record<number, string>>({}), [method, setMethod] = useState<string>(), [reason, setReason] = useState(''), [kra, setKra] = useState('06'), [restock, setRestock] = useState(true), [busy, setBusy] = useState(false), [done, setDone] = useState<Row | null>(null), id = useRef(newId());
+  const core = useCore(), { t, s, plain, cash, attempt, miss } = core, [sale, setSale] = useState<Row | null>(given ?? null), [q, setQ] = useState(''), [qty, setQty] = useState<Record<number, string>>({}), [method, setMethod] = useState<string>(), [reason, setReason] = useState(''), [kra, setKra] = useState('06'), [put, setPut] = useState<boolean | null>(null), [busy, setBusy] = useState(false), [done, setDone] = useState<Row | null>(null), id = useRef(newId());
   const look = async (no: string) => { const r = await attempt(() => api('GET', `/api/receipt/${encodeURIComponent(no)}`)); if (r) setSale(r); };
   // First the receipt is scanned, then each item that comes back.
   useScan(async ({ code }) => {
@@ -55,6 +55,8 @@ export function RefundDialog({ sale: given, onClose }: { sale?: Row; onClose: ()
     <Field label={t('Receipt number')} hint={t('Scan the code on the receipt or type its number.')}><input autoFocus required value={q} placeholder="T1-000123" onChange={(e) => setQ(e.target.value)} /></Field><button className="btn main big">{t('Find the sale')}</button></form></Dialog>;
   const signed = sale.sig_state === 'signed', methods = s.payments.filter((m) => m.on && (sale.customer_id || (m.kind !== 'account' && m.kind !== 'points'))), paidBy = methods.find((m) => m.id === sale.payments[0]?.method)?.id ?? methods[0].id;
   const lines = sale.items.map((i: Row) => ({ i, left: i.qty - i.r_qty, take: toQty(qty[i.n] ?? '') ?? 0 })), total = lines.reduce((a: number, l: Row) => a + (l.take === l.left ? l.i.total - l.i.r_total : Math.round((l.i.total * l.take) / l.i.qty)), 0), wrong = lines.some((l: Row) => l.take < 0 || l.take > l.left);
+  // Cooked food does not go back on the shelf, goods usually do.
+  const cooked = lines.some((l: Row) => l.take && l.i.uses), restock = put ?? !cooked;
   const all = () => setQty(Object.fromEntries(lines.map((l: Row) => [l.i.n, qtyText(l.left)])));
   const go = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true);
@@ -67,7 +69,7 @@ export function RefundDialog({ sale: given, onClose }: { sale?: Row; onClose: ()
     <button type="button" className="btn small" style={{ justifySelf: 'start' }} onClick={all}>{t('Everything is coming back')}</button>
     {signed && <p className="note">{t('KRA allows one credit note for each receipt, so include everything that is coming back.')}</p>}
     <div className="two">{signed && <Field label={t('Reason')}><select value={kra} onChange={(e) => setKra(e.target.value)}>{KRA_REASONS.map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}</select></Field>}<Field label={signed ? t('Note') : t('Reason')}><input required={!signed} value={reason} onChange={(e) => setReason(e.target.value)} /></Field><Field label={t('Give the money back by')}><select value={method ?? paidBy} onChange={(e) => setMethod(e.target.value)}>{methods.map((m) => <option key={m.id} value={m.id}>{t(m.label)}</option>)}</select></Field></div>
-    <Check label={t('Put the goods back in stock')} hint={t('Leave this off for damaged or spoiled goods.')} value={restock} onChange={setRestock} />
+    <Check label={t('Put the goods back in stock')} hint={cooked ? t('Leave this off for food that was cooked.') : t('Leave this off for damaged or spoiled goods.')} value={restock} onChange={setPut} />
     <button className="btn main big" disabled={!total || wrong || busy}>{t('Refund')} {cash(total)}</button>
   </form></Dialog>;
 }

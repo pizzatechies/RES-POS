@@ -106,6 +106,7 @@ export function routes(v: Service): Route[] {
   // Tables, orders and the kitchen. A till or a phone passes these to the shop computer, so everyone sees the same room.
   const taking: Perm[] = ['orders', 'sell'], order = (at: string, run: (c: Ctx) => any) => office(at, taking, run);
   order('GET /api/floor', () => O.floor(app));
+  order('GET /api/floor/ready', () => app.db.get("SELECT count(*) ready FROM order_item WHERE state='ready'")!);
   office('PUT /api/floor', 'settings', (c) => O.savePlan(app, c.body.areas));
   order('POST /api/orders', (c) => O.openOrder(app, c.body, c.staff));
   order('GET /api/orders/:uid', (c) => O.getOrder(app, c.p.uid));
