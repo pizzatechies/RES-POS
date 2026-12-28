@@ -352,6 +352,10 @@ About|Takriban|Environ|Unos|Cerca de|حوالي
 The ingredients are taken out of stock as wasted.|Viungo vinatolewa kwenye hisa kama vilivyoharibika.|Les ingrédients sortent du stock comme perte.|Los ingredientes salen del inventario como merma.|Os ingredientes saem do estoque como perda.|تُخصم المكونات من المخزون كهدر.
 The owner sees this in Reports.|Mmiliki anaona hili kwenye Ripoti.|Le propriétaire le voit dans les Rapports.|El dueño lo ve en Informes.|O dono vê isto nos Relatórios.|يرى المالك هذا في التقارير.
 Everything here moves onto the order you choose, and this one closes.|Kila kitu hapa kinahamia kwenye oda utakayochagua, na hii inafungwa.|Tout passe sur la commande choisie, et celle-ci se ferme.|Todo pasa al pedido que elija y este se cierra.|Tudo passa para o pedido que escolher e este fecha.|ينتقل كل شيء إلى الطلب الذي تختاره ويُغلق هذا.
+Dine in|Kula hapa|Sur place|Comer aquí|Comer aqui|تناول هنا
+Delivery|Ya kupelekewa|Livraison|A domicilio|Entrega|توصيل
+Counter|Kaunta|Comptoir|Mostrador|Balcão|الكاونتر
+Cook|Mpishi|Cuisinier|Cocinero|Cozinheiro|الطباخ
 `;
 const ORDER = ['sw', 'fr', 'es', 'pt', 'ar'];
 export const PACKS: Record<string, Record<string, string>> = Object.fromEntries(ORDER.map((l) => [l, {}]));

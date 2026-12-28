@@ -67,6 +67,7 @@ a { color: var(--accent-ink); }
 .rail button[aria-current] { background: var(--accent); color: var(--on-accent); }
 .rail button { position: relative; } .rail .dot { position: absolute; top: 7px; inset-inline-end: 14px; min-width: 20px; padding: 0 5px; border-radius: 10px; background: var(--good); color: var(--surface); font-size: .76rem; line-height: 20px; }
 .rail .last { margin-top: auto; }
+@media (max-height: 800px) { .rail { padding-block: 5px; gap: 0; } .rail button { min-height: 50px; padding: 4px 2px; gap: 1px; font-size: .76rem; } .rail .dot { top: 3px; } }
 .main { min-width: 0; min-height: 0; overflow: auto; }
 .page, .panel, .form, .sheet { grid-template-columns: minmax(0, 1fr); }
 .page { padding: 22px clamp(14px, 2.4vw, 34px) 40px; display: grid; gap: 20px; max-width: 1280px; }
@@ -191,6 +192,9 @@ td button.name { border: 0; background: none; padding: 0; font-weight: 600; curs
 :root[data-mode='light'] .seat[data-state=bill] .top { border-color: var(--ink); background: var(--ink); color: #f7efe5; } :root[data-mode='light'] .seat[data-state=bill] b { color: #f7efe5; }
 @keyframes call { 50% { box-shadow: 0 0 0 9px color-mix(in oklab, var(--good) 26%, transparent); } }
 .seat .label { display: contents; }
+/* On a small table there is room for the name and what is going on, not for the time. */
+@container (max-width: 92px) { .seat .top { padding: 2px; font-size: .72rem; line-height: 1.1; } .seat b { font-size: 1.2rem; line-height: 1.1; } }
+@container (max-width: 90px) { .seat .top > span:nth-of-type(2) { display: none; } .seat.round .top { inset: 9px; } }
 .seat.picked .top { outline: 3px dashed var(--accent-ink); outline-offset: 3px; } .plan.drawing { background-image: radial-gradient(var(--line) 1px, transparent 1.4px); background-size: 4% 4.5%; } .plan.drawing .seat { touch-action: none; cursor: grab; }
 .side { min-height: 0; overflow: auto; display: grid; gap: 8px; align-content: start; }
 .ord { width: 100%; border: 0; border-inline-start: 6px solid var(--line); border-radius: var(--r); background: var(--surface); padding: 11px 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; text-align: start; cursor: pointer; }
