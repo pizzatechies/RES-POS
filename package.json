@@ -1,0 +1,45 @@
+{
+  "name": "pizza-pos",
+  "productName": "Pizza POS",
+  "version": "1.0.0",
+  "description": "Supermarket point of sale by Pizza Technologies",
+  "homepage": "https://pizzatechnologies.dpdns.org",
+  "author": {
+    "name": "Pizza Technologies",
+    "email": "pizzatechies@users.noreply.github.com"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "type": "module",
+  "main": "dist/desktop/main.mjs",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node server/cli.ts",
+    "dev": "vite",
+    "build": "vite build && node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --test-concurrency=4 \"tests/*.test.ts\"",
+    "test:browser": "node tests/browser/run.mjs",
+    "bench": "node scripts/bench.ts",
+    "words": "node scripts/words.mjs",
+    "desktop": "npm run build && electron .",
+    "package": "npm run build && electron-builder --publish never"
+  },
+  "devDependencies": {
+    "@fontsource-variable/archivo": "^6.0.1",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "qrcode-generator": "^2.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

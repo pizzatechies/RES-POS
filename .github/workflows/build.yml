@@ -1,0 +1,56 @@
+name: Test and build installers
+on:
+  push: { branches: [main, 'claude/**'], paths-ignore: ['**.md'] }
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: '${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env: { ELECTRON_SKIP_BINARY_DOWNLOAD: 1 }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm install -g playwright && playwright install --with-deps chromium
+      - run: npm run test:browser
+  installers:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, os: windows-latest, app: 'release/win-unpacked/Pizza POS.exe' }
+          - { name: Linux, os: ubuntu-latest, app: release/linux-unpacked/pizza-pos }
+          # GitHub often has no free Mac with an Apple chip. The Intel ones make one installer that runs on both.
+          - { name: Mac, os: macos-15-intel, app: 'release/mac-universal/Pizza POS.app/Contents/MacOS/Pizza POS' }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run package
+      - name: Open the packaged app, set up a shop, scan and sell
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a "${{ matrix.app }}" --no-sandbox --smoke smoke.json; else "${{ matrix.app }}" --smoke smoke.json; fi
+          cat smoke.json
+      - name: If that failed on Linux, see whether graphics are the reason
+        if: failure() && runner.os == 'Linux'
+        run: xvfb-run -a "${{ matrix.app }}" --no-sandbox --smoke plain.json --disable-gpu --enable-logging=stderr; cat plain.json
+      - name: List the installers with their checksums
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then plutil -p 'release/mac-universal/Pizza POS.app/Contents/Info.plist' | grep MinimumSystemVersion; lipo -archs "${{ matrix.app }}"; codesign -dv 'release/mac-universal/Pizza POS.app' 2>&1 | head -4; fi
+          cd release && ls -l && (sha256sum *.exe *.dmg *.deb *.AppImage 2>/dev/null || shasum -a 256 *.dmg) || true
+      - uses: actions/upload-artifact@v5
+        with: { name: 'Pizza-POS-${{ matrix.name }}', path: "release/*.exe\nrelease/*.dmg\nrelease/*-amd64.deb\nrelease/*-x86_64.AppImage", if-no-files-found: error }
+      - uses: actions/upload-artifact@v5
+        if: runner.os == 'Linux'
+        with: { name: Pizza-POS-Linux-ARM, path: "release/*-arm64.deb\nrelease/*-arm64.AppImage", if-no-files-found: error }
