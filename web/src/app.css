@@ -229,6 +229,7 @@ td button.name { border: 0; background: none; padding: 0; font-weight: 600; curs
 @media (max-width: 860px) {
   .room { container-type: normal; } .room.plan-edit { overflow: auto; }
   .floor { height: auto; min-height: 100%; grid-template: auto auto auto / minmax(0, 1fr); padding: 14px; } .floor .room { overflow: visible; background: none; } .floor .plan { aspect-ratio: auto; width: 100%; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; background: none; } .floor .seat { position: relative; inset: auto !important; width: auto !important; height: 104px !important; } .floor .seat .top { inset: 0; } .floor .seat.round .top { border-radius: 14px; } .floor .seat .chair { display: none; }
+  .floor > .bar h1, .pass > .bar h1 { flex: 1; } .floor > .bar .tabs, .pass > .bar .tabs { order: 9; flex: 1 0 100%; flex-wrap: nowrap; overflow-x: auto; } .floor > .bar .tabs:empty { display: none; }
   .side { overflow: visible; } .pass { padding: 14px 14px 0; height: auto; }
   .frame { grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr); }
   .rail { order: 2; flex-direction: row; border-top: 1px solid var(--line); padding: 4px; } .rail button { min-width: 74px; min-height: 52px; flex: 1; font-size: .76rem; overflow-wrap: normal; }

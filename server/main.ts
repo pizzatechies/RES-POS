@@ -2,6 +2,7 @@ import type { Server } from 'node:http';
 import { Service } from './service.ts';
 import { serve, setVersion } from './http.ts';
 import { backupNow } from './backup.ts';
+import { sweep } from './orders.ts';
 import pkg from '../package.json' with { type: 'json' };
 
 export interface Running { service: Service; url: string; port: number; close: () => Promise<void> }
@@ -28,6 +29,7 @@ export async function start(x: { dir: string; web: string; port?: number; host?:
     every(5000, () => app.device.mode === 'shop' && service.jobs.run()),
     every(2000, () => app.device.mode === 'shop' && service.tickets.run()),
     every(8000, () => app.device.mode === 'shop' && service.etims.flush()),
+    every(900_000, () => app.device.mode === 'shop' && sweep(app)),
     every(600_000, () => app.device.mode === 'shop' && app.settings.backup.on && app.now() - app.db.meta('lastBackup', 0) > 20 * 3600_000 && backupNow(app)),
   ];
   if (!x.quiet) console.log(`Pizza RES-POS ${pkg.version} is running at http://127.0.0.1:${app.status.port}`);

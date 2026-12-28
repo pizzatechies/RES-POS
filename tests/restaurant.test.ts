@@ -20,6 +20,14 @@ export async function restaurant(x: any = {}) {
 }
 const burger = (r: Awaited<ReturnType<typeof restaurant>>, x: any = {}) => ({ productId: r.dish('Classic beef burger').id, mods: [r.pick('How cooked', 'Medium')], ...x });
 
+test('one shop that sells groceries and serves food starts with both, and sells both', async (t) => {
+  const r = await restaurant({ type: 'both' }); t.after(() => r.stop());
+  assert.ok(r.dish('Classic beef burger') && r.dish('Fresh milk 500ml'));
+  const cats = (await r.get('/api/categories')).map((c: any) => c.name); assert.equal(new Set(cats).size, cats.length);
+  const o = await r.add(await r.open('4'), [burger(r), { productId: r.dish('Fresh milk 500ml').id }]);
+  assert.equal((await r.get('/api/kitchen')).tickets[0].items.length, 1, 'milk is not cooked');
+  assert.equal((await r.pay(o, 81_000)).status, 200);
+});
 test('a table from the first order to the receipt', async (t) => {
   const r = await restaurant(); t.after(() => r.stop());
   let o = await r.open('4', { guests: 3 });
@@ -172,6 +180,27 @@ test('kitchen printer: tickets wait while it is off, then print in order', async
   assert.match(got[0], /Table 1[\s\S]*Classic beef burger[\s\S]*\+ Medium[\s\S]*First/); assert.match(got[1], /Second/);
   assert.equal((await r.get('/api/status')).kitchen.length, 0);
   assert.equal((await r.call('PUT', '/api/settings', { kitchen: { stations: stations.filter((s) => s.id !== 'bar') } })).status, 400, 'the bar still makes coffee');
+});
+test('a station that works from paper never waits for a tap, and is still told what changes', async (t) => {
+  const r = await restaurant(), got: string[] = []; t.after(() => r.stop());
+  const printer = createServer((c) => { let b = ''; c.on('data', (d) => (b += d.toString('latin1'))); c.on('end', () => got.push(b)); }).listen(0, '127.0.0.1'); t.after(() => printer.close());
+  await new Promise((ok) => printer.once('listening', ok));
+  await r.put('/api/settings', { kitchen: { stations: r.app.settings.kitchen.stations.map((s) => (s.id === 'grill' ? { ...s, paper: true, printer: { kind: 'network', target: `127.0.0.1:${(printer.address() as any).port}`, width: 80 } } : s)) } });
+  const o = await r.add(await r.open('1'), [burger(r)]), printed = (n: number) => until(async () => { await r.run.service.tickets.run(); return got.length === n; });
+  await printed(1); assert.equal((await r.get('/api/kitchen')).tickets.length, 0); assert.equal(o.items[0].state, 'served');
+  await r.post(`/api/orders/${o.uid}/move`, { tableId: r.table('3') }); await printed(2); assert.match(got[1], /Table 1[\s\S]*Table 3|Table 3[\s\S]*Table 1/);
+  await r.post(`/api/orders/${o.uid}/void`, { uid: uid(), item: o.items[0].uid, reason: 'Wrong order' }); await printed(3); assert.match(got[2], /do not make/i);
+  const counter = await sell(r, [burger(r, { qty: 1000 })], 75_000); assert.equal(counter.status, 200);
+  await printed(4); assert.equal((await r.get('/api/floor')).orders.filter((x: any) => x.kind === 'counter').length, 0, 'nothing is left waiting');
+});
+test('orders nobody marked as handed over are cleared after half a day, and do not count as slow cooking', async (t) => {
+  const r = await restaurant(), { sweep } = await import('../server/orders.ts'); t.after(() => r.stop());
+  const away = await r.add(await r.post('/api/orders', { uid: uid(), kind: 'takeaway', name: 'Otieno' }), [burger(r)]), table = await r.add(await r.open('2'), [burger(r)]);
+  await r.pay(away, 75_000); sweep(r.app);
+  assert.equal((await r.get('/api/kitchen')).tickets.length, 2, 'today is left alone');
+  const now = Date.now(); r.app.now = () => now + 13 * 3600_000; sweep(r.app);
+  const k = await r.get('/api/kitchen'); assert.deepEqual(k.tickets.map((x: any) => x.order), [table.uid], 'a table that has not paid stays'); assert.equal((await r.get('/api/floor')).orders.length, 1);
+  assert.equal(r.app.db.get('SELECT count(*) n FROM order_item WHERE ready IS NOT NULL')!.n, 0);
 });
 test('a connected till takes a table payment, and two tills never charge the same guests', async (t) => {
   const r = await restaurant(), till = await shopServer({ setup: null }); t.after(async () => { await till.stop(); await r.stop(); });

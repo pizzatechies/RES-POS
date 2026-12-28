@@ -14,8 +14,8 @@ export interface Tile { label: string; color: string; productId?: number; catego
 export interface ScaleRule { prefix: string; kind: 'weight' | 'price'; itemDigits: number; valueDigits: number; valueDecimals: number }
 export interface Role { id: string; name: string; perms: Perm[] }
 export type OrderKind = 'table' | 'takeaway' | 'delivery' | 'counter';
-/** Where food is made. An order goes to the station its product belongs to: a screen, and a printer if there is one. */
-export interface Station { id: string; name: string; printer: { kind: 'none' | 'network' | 'device'; target: string; width: 58 | 80 } }
+/** Where food is made. An order goes to the station its product belongs to: a screen, and a printer if there is one. With `paper`, nobody there looks at a screen, so nothing waits for "ready". */
+export interface Station { id: string; name: string; paper?: boolean; printer: { kind: 'none' | 'network' | 'device'; target: string; width: 58 | 80 } }
 export interface Table { id: string; name: string; seats: number; x: number; y: number; w: number; h: number; round: boolean }
 export interface Area { id: string; name: string; tables: Table[] }
 export const ORDER_KINDS: Record<OrderKind, string> = { table: 'Dine in', takeaway: 'Takeaway', delivery: 'Delivery', counter: 'Counter' };

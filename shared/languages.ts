@@ -205,6 +205,153 @@ Shop|Duka|Magasin|Tienda|Loja|المتجر
 Look|Mwonekano|Apparence|Aspecto|Aparência|المظهر
 Save changes|Hifadhi mabadiliko|Enregistrer|Guardar cambios|Guardar alterações|حفظ التغييرات
 Undo|Tendua|Annuler|Deshacer|Desfazer|تراجع
+Tables|Meza|Tables|Mesas|Mesas|الطاولات
+Table|Meza|Table|Mesa|Mesa|طاولة
+Kitchen|Jikoni|Cuisine|Cocina|Cozinha|المطبخ
+Order|Oda|Commande|Pedido|Pedido|طلب
+Bill|Bili|Addition|Cuenta|Conta|الفاتورة
+Menu|Menyu|Carte|Menú|Menu|القائمة
+More|Zaidi|Plus|Más|Mais|المزيد
+Pay|Lipa|Payer|Cobrar|Pagar|الدفع
+Paid|Imelipwa|Payé|Pagado|Pago|مدفوع
+Paying|Inalipwa|Paiement en cours|Pagando|A pagar|قيد الدفع
+Partly paid|Imelipwa kiasi|Payé en partie|Pagado en parte|Pago em parte|مدفوع جزئيًا
+Already paid|Tayari imelipwa|Déjà payé|Ya pagado|Já pago|تم الدفع مسبقًا
+Paid, cooking|Imelipwa, inapikwa|Payé, en préparation|Pagado, en cocina|Pago, a preparar|مدفوع، قيد الطهي
+Paid. The food still has to go out.|Imelipwa. Chakula bado hakijatolewa.|Payé. Il reste à servir les plats.|Pagado. Falta entregar la comida.|Pago. Falta entregar a comida.|تم الدفع. لم يُسلَّم الطعام بعد.
+Eat here|Kula hapa|Sur place|Comer aquí|Comer aqui|تناول هنا
+Takeaway|Ya kubeba|À emporter|Para llevar|Para levar|طلب خارجي
+Takeaway and delivery|Ya kubeba na kupelekewa|À emporter et livraison|Para llevar y a domicilio|Para levar e entregas|الطلبات الخارجية والتوصيل
+New takeaway|Oda mpya ya kubeba|Nouvelle commande à emporter|Nuevo para llevar|Novo para levar|طلب خارجي جديد
+New delivery|Oda mpya ya kupeleka|Nouvelle livraison|Nuevo a domicilio|Nova entrega|طلب توصيل جديد
+Orders to collect or deliver show here.|Oda za kuchukuliwa au kupelekwa huonekana hapa.|Les commandes à retirer ou à livrer s’affichent ici.|Aquí aparecen los pedidos para recoger o entregar.|Os pedidos para levantar ou entregar aparecem aqui.|تظهر هنا طلبات الاستلام والتوصيل.
+Out for delivery|Inapelekwa|En livraison|En camino|A caminho|خرج للتوصيل
+Handed over|Imekabidhiwa|Remis|Entregado|Entregue|تم التسليم
+Name to call|Jina la kuita|Nom à appeler|Nombre para llamar|Nome para chamar|اسم للنداء
+Where to?|Wapi?|Où livrer ?|¿Adónde?|Para onde?|إلى أين؟
+Start the order|Anza oda|Commencer la commande|Empezar el pedido|Começar o pedido|بدء الطلب
+How many guests?|Wageni wangapi?|Combien de personnes ?|¿Cuántos clientes?|Quantos clientes?|كم عدد الضيوف؟
+How many people?|Watu wangapi?|Combien de personnes ?|¿Cuántas personas?|Quantas pessoas?|كم شخصًا؟
+How many?|Ngapi?|Combien ?|¿Cuántos?|Quantos?|كم؟
+Guests|Wageni|Convives|Clientes|Clientes|الضيوف
+guests|wageni|convives|clientes|clientes|ضيوف
+More guests|Wageni zaidi|Plus de convives|Más clientes|Mais clientes|ضيوف أكثر
+seats|viti|places|sillas|lugares|مقاعد
+free|wazi|libre|libre|livre|شاغرة
+taken|imechukuliwa|occupée|ocupada|ocupada|مشغولة
+min|dak|min|min|min|د
+There are no tables yet.|Bado hakuna meza.|Il n’y a pas encore de tables.|Todavía no hay mesas.|Ainda não há mesas.|لا توجد طاولات بعد.
+Back to the tables|Rudi kwenye meza|Retour aux tables|Volver a las mesas|Voltar às mesas|العودة إلى الطاولات
+Back to the orders|Rudi kwenye oda|Retour aux commandes|Volver a los pedidos|Voltar aos pedidos|العودة إلى الطلبات
+Just opened|Imefunguliwa sasa|Vient d’ouvrir|Recién abierta|Aberta agora|فُتحت الآن
+Not sent yet|Bado haijatumwa|Pas encore envoyé|Sin enviar|Por enviar|لم يُرسل بعد
+In the kitchen|Iko jikoni|En cuisine|En cocina|Na cozinha|في المطبخ
+Cooking|Inapikwa|En préparation|Cocinando|A preparar|قيد الطهي
+Food ready|Chakula tayari|Plats prêts|Comida lista|Comida pronta|الطعام جاهز
+Ready|Tayari|Prêt|Listo|Pronto|جاهز
+ready|tayari|prêt|listo|pronto|جاهز
+Served|Imeletwa|Servi|Servido|Servido|قُدِّم
+Eating|Wanakula|À table|Comiendo|A comer|يتناولون الطعام
+Food is on the table|Chakula kiko mezani|Les plats sont servis|La comida está en la mesa|A comida está na mesa|الطعام على الطاولة
+Tap a dish to add it.|Gusa chakula ili kukiongeza.|Touchez un plat pour l’ajouter.|Toque un plato para añadirlo.|Toque num prato para o adicionar.|المس طبقًا لإضافته.
+Add to the order|Ongeza kwenye oda|Ajouter à la commande|Añadir al pedido|Adicionar ao pedido|أضف إلى الطلب
+Tell the kitchen|Ambia jikoni|Dire à la cuisine|Avisar a la cocina|Avisar a cozinha|أخبر المطبخ
+Note for the kitchen|Ujumbe kwa jikoni|Note pour la cuisine|Nota para la cocina|Nota para a cozinha|ملاحظة للمطبخ
+If wanted|Ukitaka|Facultatif|Opcional|Opcional|اختياري
+Up to|Hadi|Jusqu’à|Hasta|Até|حتى
+No onions|Bila vitunguu|Sans oignons|Sin cebolla|Sem cebola|بدون بصل
+No salt|Bila chumvi|Sans sel|Sin sal|Sem sal|بدون ملح
+Extra spicy|Pilipili zaidi|Très épicé|Muy picante|Muito picante|حار جدًا
+Not spicy|Bila pilipili|Pas épicé|Sin picante|Sem picante|غير حار
+Allergy|Mzio|Allergie|Alergia|Alergia|حساسية
+Send to the kitchen|Tuma jikoni|Envoyer en cuisine|Enviar a cocina|Enviar à cozinha|أرسل إلى المطبخ
+Sent to the kitchen|Imetumwa jikoni|Envoyé en cuisine|Enviado a cocina|Enviado à cozinha|أُرسل إلى المطبخ
+The shop computer is off, so the kitchen has not seen this order. Tell them yourself.|Kompyuta ya duka imezimwa, kwa hiyo jikoni hawajaona oda hii. Waambie mwenyewe.|L’ordinateur principal est éteint : la cuisine n’a pas vu cette commande. Prévenez-la vous-même.|El ordenador principal está apagado y la cocina no ha visto este pedido. Avísele usted.|O computador principal está desligado e a cozinha não viu este pedido. Avise-a.|حاسوب المتجر مطفأ، لذلك لم يرَ المطبخ هذا الطلب. أخبرهم بنفسك.
+Print the bill|Chapisha bili|Imprimer l’addition|Imprimir la cuenta|Imprimir a conta|طباعة الفاتورة
+Print this bill|Chapisha bili hii|Imprimer cette addition|Imprimir esta cuenta|Imprimir esta conta|طباعة هذه الفاتورة
+Bill printed|Bili imechapishwa|Addition imprimée|Cuenta impresa|Conta impressa|طُبعت الفاتورة
+This is not a receipt|Hii si risiti|Ceci n’est pas un reçu|Esto no es un recibo|Isto não é um recibo|هذا ليس إيصالًا
+Split the bill|Gawa bili|Partager l’addition|Dividir la cuenta|Dividir a conta|تقسيم الفاتورة
+By what they had|Kwa walichokula|Selon les plats|Según lo consumido|Pelo que consumiram|حسب ما طلبوه
+Evenly|Sawa kwa sawa|À parts égales|A partes iguales|Em partes iguais|بالتساوي
+Choose what this guest pays for. The rest stays on the order.|Chagua anacholipia mgeni huyu. Kinachobaki hukaa kwenye oda.|Choisissez ce que ce convive paie. Le reste demeure sur la commande.|Elija lo que paga este cliente. El resto sigue en el pedido.|Escolha o que este cliente paga. O resto fica no pedido.|اختر ما سيدفعه هذا الضيف. يبقى الباقي في الطلب.
+Chosen|Imechaguliwa|Choisi|Elegido|Escolhido|مختار
+each. Everyone pays on one receipt, in any way they like.|kila mmoja. Wote hulipa kwenye risiti moja, kwa njia wanayotaka.|chacun. Tout le monde paie sur un seul reçu, comme il le souhaite.|cada uno. Todos pagan en un solo recibo, como prefieran.|cada um. Todos pagam num só recibo, como quiserem.|لكل شخص. يدفع الجميع على إيصال واحد وبأي طريقة يريدونها.
+Start with the first person|Anza na mtu wa kwanza|Commencer par la première personne|Empezar por la primera persona|Começar pela primeira pessoa|ابدأ بالشخص الأول
+Person|Mtu|Personne|Persona|Pessoa|شخص
+payment|malipo|paiement|pago|pagamento|الدفع
+Tip|Bakshishi|Pourboire|Propina|Gorjeta|إكرامية
+Tips|Bakshishi|Pourboires|Propinas|Gorjetas|الإكراميات
+No tip|Bila bakshishi|Sans pourboire|Sin propina|Sem gorjeta|بدون إكرامية
+Another amount|Kiasi kingine|Autre montant|Otro importe|Outro valor|مبلغ آخر
+with the tip|pamoja na bakshishi|avec le pourboire|con la propina|com a gorjeta|مع الإكرامية
+Service charge|Ada ya huduma|Service|Cargo por servicio|Taxa de serviço|رسوم الخدمة
+Waiter|Mhudumu|Serveur|Camarero|Empregado de mesa|النادل
+Move to another table|Hamisha meza nyingine|Changer de table|Cambiar de mesa|Mudar de mesa|نقل إلى طاولة أخرى
+Move to which table?|Hamisha meza ipi?|Vers quelle table ?|¿A qué mesa?|Para que mesa?|إلى أي طاولة؟
+Put together with another order|Unganisha na oda nyingine|Réunir avec une autre commande|Juntar con otro pedido|Juntar a outro pedido|دمج مع طلب آخر
+Put together with which order?|Unganisha na oda ipi?|Avec quelle commande ?|¿Con qué pedido?|Com que pedido?|الدمج مع أي طلب؟
+There is no other open order.|Hakuna oda nyingine iliyo wazi.|Aucune autre commande ouverte.|No hay otro pedido abierto.|Não há outro pedido aberto.|لا يوجد طلب مفتوح آخر.
+Discount on the whole order|Punguzo kwa oda yote|Remise sur toute la commande|Descuento en todo el pedido|Desconto em todo o pedido|خصم على الطلب كله
+Cancel the order|Ghairi oda|Annuler la commande|Cancelar el pedido|Cancelar o pedido|إلغاء الطلب
+Cancel the whole order?|Ughairi oda yote?|Annuler toute la commande ?|¿Cancelar todo el pedido?|Cancelar todo o pedido?|إلغاء الطلب بالكامل؟
+Cancel this|Ghairi hii|Annuler ceci|Cancelar esto|Cancelar isto|إلغاء هذا
+Cancelled|Imeghairiwa|Annulé|Cancelado|Cancelado|ملغى
+cancelled|imeghairiwa|annulé|cancelado|cancelado|ملغى
+Order cancelled|Oda imeghairiwa|Commande annulée|Pedido cancelado|Pedido cancelado|أُلغي الطلب
+Cancelled, do not make|Imeghairiwa, usipike|Annulé, ne pas préparer|Cancelado, no preparar|Cancelado, não preparar|ملغى، لا تحضّره
+Why?|Kwa nini?|Pourquoi ?|¿Por qué?|Porquê?|لماذا؟
+It was already made|Ilikuwa tayari imepikwa|C’était déjà préparé|Ya estaba hecho|Já estava feito|تم تحضيره بالفعل
+Say why this is being cancelled.|Eleza kwa nini inaghairiwa.|Indiquez la raison de l’annulation.|Indique por qué se cancela.|Indique o motivo do cancelamento.|اذكر سبب الإلغاء.
+Station|Kituo|Poste|Puesto|Posto|المحطة
+to make|za kupika|à préparer|por hacer|por fazer|للتحضير
+Sound is on|Sauti imewashwa|Son activé|Sonido activado|Som ligado|الصوت مفعّل
+Sound is off|Sauti imezimwa|Son coupé|Sonido apagado|Som desligado|الصوت متوقف
+Just finished|Zilizokamilika sasa|Terminés à l’instant|Recién terminados|Terminados agora|انتهت للتو
+Nothing was finished lately.|Hakuna kilichokamilika hivi karibuni.|Rien n’a été terminé récemment.|No se ha terminado nada hace poco.|Nada foi terminado há pouco.|لم يكتمل شيء مؤخرًا.
+Nothing to make right now.|Hakuna cha kupika sasa.|Rien à préparer pour le moment.|Nada que preparar ahora.|Nada a preparar agora.|لا شيء للتحضير الآن.
+New orders appear here by themselves.|Oda mpya huonekana hapa zenyewe.|Les nouvelles commandes apparaissent ici toutes seules.|Los pedidos nuevos aparecen aquí solos.|Os novos pedidos aparecem aqui sozinhos.|تظهر الطلبات الجديدة هنا تلقائيًا.
+Put back|Rudisha|Remettre|Devolver|Repor|إعادة
+put back|imerudishwa|remis|devuelto|reposto|أُعيد
+Seen|Nimeona|Vu|Visto|Visto|تمت المشاهدة
+New note|Ujumbe mpya|Nouvelle note|Nota nueva|Nova nota|ملاحظة جديدة
+is now|sasa ni|devient|ahora es|agora é|أصبح
+A manager approves this.|Meneja anaidhinisha hili.|Un responsable approuve ceci.|Un encargado lo aprueba.|Um gerente aprova isto.|يوافق المدير على هذا.
+Leave this off for food that was cooked.|Usiwashe hii kwa chakula kilichopikwa.|Laissez décoché pour un plat déjà cuisiné.|Déjelo sin marcar si la comida ya se cocinó.|Deixe desligado para comida já feita.|اتركه غير محدد للطعام المطهو.
+There is nothing to pay on this order.|Hakuna cha kulipa kwenye oda hii.|Rien à payer sur cette commande.|No hay nada que pagar en este pedido.|Não há nada a pagar neste pedido.|لا يوجد ما يُدفع في هذا الطلب.
+This order is already closed.|Oda hii tayari imefungwa.|Cette commande est déjà fermée.|Este pedido ya está cerrado.|Este pedido já está fechado.|هذا الطلب مغلق بالفعل.
+This order is finished.|Oda hii imekamilika.|Cette commande est terminée.|Este pedido ha terminado.|Este pedido terminou.|اكتمل هذا الطلب.
+That order no longer exists.|Oda hiyo haipo tena.|Cette commande n’existe plus.|Ese pedido ya no existe.|Esse pedido já não existe.|لم يعد هذا الطلب موجودًا.
+That table is no longer on the floor plan.|Meza hiyo haipo tena kwenye mpango.|Cette table n’est plus sur le plan.|Esa mesa ya no está en el plano.|Essa mesa já não está na planta.|لم تعد هذه الطاولة في المخطط.
+One of those items is already paid or cancelled.|Kimoja kati ya hivyo tayari kimelipwa au kughairiwa.|Un de ces articles est déjà payé ou annulé.|Uno de esos artículos ya está pagado o cancelado.|Um desses artigos já está pago ou cancelado.|أحد هذه الأصناف مدفوع أو ملغى بالفعل.
+The kitchen already has this item. Cancel it and add a new one.|Jikoni tayari wana oda hii. Ighairi na uongeze nyingine.|La cuisine a déjà cet article. Annulez-le et ajoutez-en un autre.|La cocina ya tiene este plato. Cancélelo y añada otro.|A cozinha já tem este artigo. Cancele-o e adicione outro.|هذا الصنف في المطبخ بالفعل. ألغِه وأضف صنفًا جديدًا.
+This covers the bill but not the whole tip. Change one of them.|Hii inatosha bili lakini si bakshishi yote. Badilisha moja.|Cela couvre l’addition mais pas tout le pourboire. Modifiez l’un des deux.|Cubre la cuenta pero no toda la propina. Cambie una de las dos.|Isto cobre a conta mas não toda a gorjeta. Altere um dos valores.|هذا يغطي الفاتورة وليس الإكرامية كلها. غيّر أحدهما.
+A tip cannot be paid this way.|Bakshishi haiwezi kulipwa kwa njia hii.|Un pourboire ne peut pas être payé ainsi.|La propina no se puede pagar así.|A gorjeta não pode ser paga assim.|لا يمكن دفع الإكرامية بهذه الطريقة.
+What kind of business is it? You can change this later.|Ni biashara ya aina gani? Unaweza kubadilisha baadaye.|Quel type de commerce est-ce ? Vous pourrez le changer plus tard.|¿Qué tipo de negocio es? Podrá cambiarlo después.|Que tipo de negócio é? Pode mudar isto depois.|ما نوع النشاط؟ يمكنك تغييره لاحقًا.
+Name of the restaurant|Jina la mkahawa|Nom du restaurant|Nombre del restaurante|Nome do restaurante|اسم المطعم
+Open the restaurant|Fungua mkahawa|Ouvrir le restaurant|Abrir el restaurante|Abrir o restaurante|افتح المطعم
+Add a sample menu and tables to try it out|Weka menyu na meza za mfano ili kujaribu|Ajouter un menu et des tables d’exemple pour essayer|Añadir un menú y mesas de ejemplo para probar|Adicionar um menu e mesas de exemplo para experimentar|أضف قائمة وطاولات تجريبية
+Thank you, see you again soon|Asante, karibu tena|Merci, à bientôt|Gracias, hasta pronto|Obrigado, até breve|شكرًا، نراك قريبًا
+Restaurant, café or bar|Mkahawa, café au baa|Restaurant, café ou bar|Restaurante, cafetería o bar|Restaurante, café ou bar|مطعم أو مقهى أو بار
+Tables, kitchen, takeaway and delivery|Meza, jikoni, ya kubeba na kupelekewa|Tables, cuisine, à emporter et livraison|Mesas, cocina, para llevar y a domicilio|Mesas, cozinha, para levar e entregas|طاولات ومطبخ وطلبات خارجية وتوصيل
+Shop or supermarket|Duka au supamaketi|Magasin ou supermarché|Tienda o supermercado|Loja ou supermercado|متجر أو سوبرماركت
+Barcodes, scales and a fast till|Misimbo pau, mizani na mauzo ya haraka|Codes-barres, balances et caisse rapide|Códigos de barras, balanzas y caja rápida|Códigos de barras, balanças e caixa rápida|باركود وموازين وصندوق سريع
+Both|Vyote viwili|Les deux|Ambos|Ambos|كلاهما
+A shop that also serves food|Duka linalouza pia chakula|Un magasin qui sert aussi à manger|Una tienda que también sirve comida|Uma loja que também serve comida|متجر يقدّم الطعام أيضًا
+Wrong order|Oda si sahihi|Erreur de commande|Pedido equivocado|Pedido errado|طلب خاطئ
+The guest changed their mind|Mgeni amebadilisha nia|Le client a changé d’avis|El cliente cambió de opinión|O cliente mudou de ideias|غيّر الضيف رأيه
+It took too long|Ilichelewa sana|Trop d’attente|Tardó demasiado|Demorou demais|استغرق وقتًا طويلًا
+Not as ordered|Si kama ilivyoagizwa|Pas conforme à la commande|No es lo que pidió|Não é o que foi pedido|ليس كما طُلب
+Large|Kubwa|Grand|Grande|Grande|كبير
+Size|Ukubwa|Taille|Tamaño|Tamanho|الحجم
+Grill|Choma|Grill|Parrilla|Grelha|الشواية
+Bar|Baa|Bar|Bar|Bar|البار
+paid|imelipwa|payé|pagado|pago|مدفوع
+Details|Maelezo|Détails|Detalles|Detalhes|التفاصيل
+About|Takriban|Environ|Unos|Cerca de|حوالي
+The ingredients are taken out of stock as wasted.|Viungo vinatolewa kwenye hisa kama vilivyoharibika.|Les ingrédients sortent du stock comme perte.|Los ingredientes salen del inventario como merma.|Os ingredientes saem do estoque como perda.|تُخصم المكونات من المخزون كهدر.
+The owner sees this in Reports.|Mmiliki anaona hili kwenye Ripoti.|Le propriétaire le voit dans les Rapports.|El dueño lo ve en Informes.|O dono vê isto nos Relatórios.|يرى المالك هذا في التقارير.
+Everything here moves onto the order you choose, and this one closes.|Kila kitu hapa kinahamia kwenye oda utakayochagua, na hii inafungwa.|Tout passe sur la commande choisie, et celle-ci se ferme.|Todo pasa al pedido que elija y este se cierra.|Tudo passa para o pedido que escolher e este fecha.|ينتقل كل شيء إلى الطلب الذي تختاره ويُغلق هذا.
 `;
 const ORDER = ['sw', 'fr', 'es', 'pt', 'ar'];
 export const PACKS: Record<string, Record<string, string>> = Object.fromEntries(ORDER.map((l) => [l, {}]));

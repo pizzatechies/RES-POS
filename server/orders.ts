@@ -115,13 +115,16 @@ export function addItems(app: App, uid: string, items: OrderItemIn[], staff: Sta
   });
   return getOrder(app, uid);
 }
-/** Gives what is new to the kitchen. Things nobody has to make, like a bottle of water, count as served. */
+const onPaper = (app: App, station: string | null) => app.settings.kitchen.stations.some((s) => s.id === station && s.paper && s.printer.kind !== 'none');
+/** Whether the kitchen may still be busy with it. A station that works from paper never says when it is done, so give it an hour. */
+const making = (app: App) => (i: Row) => i.state === 'sent' || (i.state === 'served' && i.sent > app.now() - 3600_000 && onPaper(app, i.station));
+/** Gives what is new to the kitchen. Things nobody has to make, like a bottle of water, count as served, and so does food made from paper alone. */
 export function sendItems(app: App, uid: string, only?: string[]): Row {
   app.db.tx(() => {
     const o = row(app, uid), stations = app.settings.kitchen.stations, now = app.now(), ticket = randomUUID(), fresh = itemsOf(app, uid).filter((i) => i.state === 'new' && (!only || only.includes(i.uid)));
     if (o.state !== 'open' && o.state !== 'paid') fail('This order is already closed.', 409, { closed: true });
     const cook = fresh.filter((i) => stations.some((s) => s.id === i.station));
-    for (const i of fresh) app.db.update('order_item', i.uid, cook.includes(i) ? { state: 'sent', sent: now, ticket } : { state: 'served', sent: now, served: now }, 'uid');
+    for (const i of fresh) app.db.update('order_item', i.uid, cook.includes(i) && !onPaper(app, i.station) ? { state: 'sent', sent: now, ticket } : { state: 'served', sent: now, served: now }, 'uid');
     printTicket(app, o, cook, 'new', ticket);
   });
   return getOrder(app, uid);
@@ -174,7 +177,7 @@ function drop(app: App, o: Row, i: Row, n: number, uid: string, x: { reason: str
   // The cancelled part becomes its own line, so the order shows what was cancelled, by whom and why.
   app.db.insert('order_item', { uid, order_uid, n: i.n, product_id, name, unit, price, qty: n, tax, mods, note, station, ticket, added, sent, ready, served, staff_name, ...gone });
   if (i.qty === n) app.db.run('DELETE FROM order_item WHERE uid=?', i.uid);
-  if (i.state === 'sent') printTicket(app, o, [{ ...i, qty: n }], 'stop', uid);
+  if (making(app)(i)) printTicket(app, o, [{ ...i, qty: n }], 'stop', uid);
   if (!x.made) return;
   // Food that was made and thrown away has still used up its ingredients.
   const p = getProduct(app, product_id)!, used = [...takes(app, p, mods, n).uses.map((u) => ({ productId: u.id, qty: -u.qty })), ...(p.track ? [{ productId: p.id, qty: -n }] : [])];
@@ -208,7 +211,7 @@ export function moveOrder(app: App, uid: string, tableId: string): Row {
     if (other) fail(`Table ${table.name} has guests already.`, 409, { order: other.uid });
     const was = title(app, o);
     app.db.update('orders', uid, { kind: 'table', table_id: table.id, table_name: table.name }, 'uid');
-    printTicket(app, row(app, uid), itemsOf(app, uid).filter((i) => i.state === 'sent'), 'move', randomUUID(), was);
+    printTicket(app, row(app, uid), itemsOf(app, uid).filter(making(app)), 'move', randomUUID(), was);
   });
   return getOrder(app, uid);
 }
@@ -224,7 +227,7 @@ export function mergeOrder(app: App, uid: string, into: string): Row {
     app.db.run('UPDATE order_item SET order_uid=?, n=n+? WHERE order_uid=?', into, n, uid);
     app.db.update('orders', into, { guests: (o.guests ?? 0) + (to.guests ?? 0) || null, billed: null, customer_id: to.customer_id ?? o.customer_id }, 'uid');
     app.db.update('orders', uid, { state: 'merged', closed: app.now(), handed: app.now(), reason: `Joined order ${to.no}` }, 'uid');
-    printTicket(app, to, items.filter((i) => i.state === 'sent'), 'move', randomUUID(), was);
+    printTicket(app, to, items.filter(making(app)), 'move', randomUUID(), was);
   });
   return getOrder(app, into);
 }
@@ -252,6 +255,18 @@ export function handOver(app: App, uid: string): Row {
     app.db.update('orders', uid, { handed: now }, 'uid');
   });
   return getOrder(app, uid);
+}
+
+/** Clears paid orders nobody marked as handed over, and cancelled slips nobody tapped, so old ones never bury today's. No cooking time is recorded for them. */
+export function sweep(app: App) {
+  app.db.tx(() => {
+    const now = app.now(), old = now - 12 * 3600_000;
+    for (const { uid } of app.db.all("SELECT uid FROM orders WHERE state='paid' AND handed IS NULL AND closed<?", old)) {
+      app.db.run("UPDATE order_item SET state='served', served=? WHERE order_uid=? AND state IN ('sent','ready')", now, uid);
+      app.db.update('orders', uid, { handed: now }, 'uid');
+    }
+    app.db.run("UPDATE order_item SET state='void' WHERE state='stop' AND voided<?", old);
+  });
 }
 
 // ---- Paying ----

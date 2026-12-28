@@ -81,7 +81,7 @@ export function setup(v: Service, x: SetupIn) {
     if (food) savePlan(app, structuredClone(FLOOR).map((a) => ({ ...a, name: t(a.name) })));
     if (x.demo && food) sampleMenu(app, unit, 0);
     if (x.demo && type !== 'restaurant') SHELF.forEach(([name, color, items], n) => {
-      const cat = saveCategory(app, { name, color, sort: (food ? 20 : 0) + n }).find((c) => c.name === name)!.id;
+      const same = food && app.db.get('SELECT id FROM category WHERE name=?', name), cat = same ? same.id as number : saveCategory(app, { name, color, sort: (food ? 20 : 0) + n }).find((c) => c.name === name)!.id;
       for (const [title, price, code, weighed] of items) saveProduct(app, {
         name: title, price: price * unit, cost: Math.round(price * unit * 0.78), category_id: cat, weighed: !!weighed, unit: weighed ? 'kg' : '', codes: [code], stock: (weighed ? 40 : 60) * 1000, low: 10_000,
         tax: kenya && ['Dairy', 'Bakery', 'Fruit and vegetables'].includes(name) ? 'A' : undefined,

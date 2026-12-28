@@ -16,7 +16,7 @@ export function Plan({ area, look, onTap, picked, edit, onDown, children }: { ar
   return <div className={`plan ${edit ? 'drawing' : ''}`} style={{ '--deep': DEEP } as any}>
     {area.tables.map((t) => { const x = look(t); return <button key={t.id} type="button" className={`seat ${t.round ? 'round' : ''} ${picked === t.id ? 'picked' : ''}`} data-state={x.state} data-table={t.name} aria-label={x.label} style={{ left: `${t.x / 10}%`, top: `${t.y / 10}%`, width: `${t.w / 10}%`, height: `${t.h / 10}%` }} onClick={() => onTap?.(t)} onPointerDown={onDown && ((e) => onDown(t, e))}>
       {chairs(t).map(([l, p, r], i) => <i key={i} className={`chair ${i < (x.guests ?? 0) ? 'on' : ''}`} style={{ left: `${l}%`, top: `${p}%`, rotate: `${r}deg` }} />)}
-      <span className="top"><b style={t.name.length > 3 ? { fontSize: t.name.length > 7 ? '.95rem' : '1.15rem' } : undefined}>{t.name}</b>{x.lines}</span></button>; })}
+      <span className="top"><b style={t.name.length > 3 ? { fontSize: t.name.length > 5 ? '.92rem' : '1.15rem' } : undefined}>{t.name}</b>{x.lines}</span></button>; })}
     {children}
   </div>;
 }

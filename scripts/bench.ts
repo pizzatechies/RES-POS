@@ -9,6 +9,8 @@ import { join } from 'node:path';
 import { Service } from '../server/service.ts';
 import { setup } from '../server/setup.ts';
 import { scan, searchProducts } from '../server/products.ts';
+import { addItems, billFor, floor, openOrder, served } from '../server/orders.ts';
+import { done as cooked, kitchen } from '../server/kitchen.ts';
 import { startShift } from '../server/shifts.ts';
 import type { Staff } from '../server/app.ts';
 
@@ -27,7 +29,7 @@ try {
   }
   out.end(chunk); await once(out, 'close');
   const v = new Service(join(dir, 'shop')), staff = { id: 1, name: 'Bench', role: 'admin', perms: ['sell'] } as Staff;
-  setup(v, { shop: 'Bench', country: 'KE', currency: 'KES', decimals: 2, locale: 'en-KE', language: 'en', owner: 'Bench', pin: '1234' });
+  setup(v, { type: 'both', demo: true, shop: 'Bench', country: 'KE', currency: 'KES', decimals: 2, locale: 'en-KE', language: 'en', owner: 'Bench', pin: '1234' });
   startShift(v.app, 0, staff);
   t = Date.now();
   const up = await v.importer.upload(createReadStream(file)), { progress, done } = v.importer.start(up.id, up.map, staff);
@@ -49,6 +51,12 @@ try {
     const items = Array.from({ length: 20 }, () => scan(v.app, String(6160000000000 + 1 + rnd(N)))!.product), total = items.reduce((a, p) => a + p.now, 0);
     return v.sell({ uid: `bench-sale-${i}`, lines: items.map((p) => ({ productId: p.id, qty: 1000 })), total, payments: [{ method: 'card', amount: total }] }, staff);
   });
+  const dish = (name: string) => v.app.db.get('SELECT id FROM product WHERE name=? AND sold=1 AND active=1', name)!.id as number, dishes = ['Ugali', 'Chips', 'Sukuma wiki', 'Soda 300ml'].map(dish);
+  let order = '', at = 0; const bills = new Map<string, number>();
+  await time('send 4 dishes to the kitchen', 150, (i) => { order = `bench-order-${i}`; openOrder(v.app, { uid: order, kind: 'takeaway', name: 'Bench' }, staff); addItems(v.app, order, dishes.map((productId, n) => ({ uid: `${order}-${n}`, productId, qty: 1000 })), staff, true); bills.set(order, billFor(v.app, order).totals.total); });
+  await time('kitchen screen, 150 orders', 60, () => { if (kitchen(v.app).tickets.length !== 150) throw new Error('kitchen'); });
+  await time('tables screen, 150 orders', 60, () => { if (floor(v.app).orders.length !== 150) throw new Error('floor'); });
+  await time('pay for a kitchen order', 100, () => { order = `bench-order-${at++}`; const total = bills.get(order)!; cooked(v.app, dishes.map((_, n) => `${order}-${n}`)); served(v.app, order); return v.sell({ uid: `bench-paid-${order}`, order, lines: [], total, payments: [{ method: 'card', amount: total }] }, staff); });
   log(`memory ${(process.memoryUsage().rss / 1e6).toFixed(0)} MB`);
   v.app.db.close();
 } finally { rmSync(dir, { recursive: true, force: true }); }
