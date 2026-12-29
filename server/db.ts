@@ -93,6 +93,12 @@ CREATE INDEX order_item_ready ON order_item(ready) WHERE ready IS NOT NULL;
 CREATE INDEX order_item_voided ON order_item(voided) WHERE voided IS NOT NULL;
 `;
 
+/** What Ojo Sentinels has been told, and what it still has to be told. */
+const OJO = `
+CREATE TABLE ojo(id INTEGER PRIMARY KEY, uid TEXT NOT NULL UNIQUE, state TEXT NOT NULL, got TEXT, note TEXT, tries INTEGER NOT NULL DEFAULT 0, at INTEGER);
+CREATE INDEX ojo_open ON ojo(state, id) WHERE state <> 'sent';
+`;
+
 export type Row = Record<string, any>;
 
 export class Db {
@@ -117,22 +123,25 @@ export class Db {
     // FULL: a finished sale survives a power cut.
     this.raw.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA cache_size=-65536; PRAGMA temp_store=MEMORY; PRAGMA busy_timeout=5000;');
     const version = (this.raw.prepare('PRAGMA user_version').get() as Row).user_version;
-    if (version < 2) this.raw.exec(`BEGIN; ${version ? '' : SCHEMA} ${RESTAURANT} PRAGMA user_version=2; COMMIT;`);
-    else if (version > 2) throw new Error('This data was saved by a newer version of Pizza RES-POS. Update the app to open it.');
+    if (version < 3) this.raw.exec(`BEGIN; ${version ? '' : SCHEMA} ${version < 2 ? RESTAURANT : ''} ${OJO} PRAGMA user_version=3; COMMIT;`);
+    else if (version > 3) throw new Error('This data was saved by a newer version of Pizza RES-POS. Update the app to open it.');
     this.raw.exec("CREATE VIRTUAL TABLE temp.product_words USING fts5vocab('main', 'product_fts', 'row')");
     if (kept) this.wentBack(kept);
   }
-  /** After a restore: numbers already printed or sent to KRA are never used again, and tills are told to compare everything. */
+  /** After a restore: numbers already printed or sent to KRA are never used again, nothing is reported to Ojo Sentinels twice, and tills are told to compare everything. */
   private wentBack(kept: string) {
-    const old: Row = {};
+    const old: Row = {}, told: Row[] = [];
     try {
       const db = new DatabaseSync(kept);
       for (const r of db.prepare("SELECT k,v FROM meta WHERE k IN ('receipt','till','kraInvoice','kraStock','settings')").all() as Row[]) old[r.k] = JSON.parse(r.v);
+      if (db.prepare("SELECT 1 FROM sqlite_master WHERE name='ojo'").get()) told.push(...db.prepare("SELECT uid,state,got,note,at FROM ojo WHERE state<>'waiting' ORDER BY id").all() as Row[]);
       db.close();
     } catch { /* A missing or damaged old file is a good reason to restore. */ }
     const unit = (s: any) => JSON.stringify([s?.etims?.pin, s?.etims?.branch, s?.etims?.env]), same = unit(old.settings) === unit(this.meta('settings'));
     this.tx(() => {
       for (const k of ['receipt', 'till', ...(same ? ['kraInvoice', 'kraStock'] : [])]) if (old[k] > this.meta(k, 0)) this.setMeta(k, old[k]);
+      for (const r of told) this.insert('ojo', { ...r, state: r.state === 'sending' ? 'unsure' : r.state }, 'INSERT OR REPLACE');
+      this.setMeta('restored', Date.now());
       this.setMeta('epoch', randomUUID());
     });
   }

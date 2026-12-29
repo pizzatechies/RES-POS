@@ -9,7 +9,7 @@ grab(readFileSync(join(root, 'shared/receipt.ts'), 'utf8'), [/\bt\('((?:[^'\\]|\
 grab(readFileSync(join(root, 'shared/settings.ts'), 'utf8'), [/^\s+\w+: '([A-Z][^']+)', \w+: '/gm, /, \w+: '([A-Z][^']+)'(?=,)/g, /label: '([^']+)'/g, /\b(?:table|takeaway|delivery|counter): '([^']+)'/g]);
 grab(readFileSync(join(root, 'shared/ticket.ts'), 'utf8'), [/\bt\('((?:[^'\\]|\\.)+)'\)/g]);
 grab(readFileSync(join(root, 'server/setup.ts'), 'utf8'), [/station\('\w+', '([^']+)'/g, /'([A-Z][^']+)'(?=[^\]]*\]\.map\(t\))/g, /\bt\('((?:[^'\\]|\\.)+)'\)/g, /\? '([A-Z][^']+)' : defaults/g]);
-for (const f of readdirSync(join(root, 'server'))) grab(readFileSync(join(root, 'server', f), 'utf8'), [/\bfail\('((?:[^'\\]|\\.)+)'/g]);
+for (const f of readdirSync(join(root, 'server'))) grab(readFileSync(join(root, 'server', f), 'utf8'), [/\b(?:fail|later)\('((?:[^'\\]|\\.)+)'/g]);
 const list = [...out].filter((w) => !/^(GET|POST|PUT|DELETE|PATCH)\b|^#|^https?:/.test(w)).sort((a, b) => a.localeCompare(b, 'en'));
 const text = `// Made by "npm run words". Do not edit by hand.\nexport const WORDS: string[] = ${JSON.stringify(list, null, 1)};\n`, file = join(root, 'shared/wordlist.ts');
 if (process.argv.includes('--check')) { if (readFileSync(file, 'utf8') !== text) { console.error('shared/wordlist.ts is out of date. Run: npm run words'); process.exit(1); } } else { writeFileSync(file, text); console.log(`${list.length} words`); }

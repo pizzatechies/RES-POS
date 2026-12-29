@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Row } from './db.ts';
 import { type App, type Staff, fail } from './app.ts';
+import { watch } from './ojo.ts';
 
 export const openShift = (app: App) => app.db.get('SELECT * FROM shift WHERE till=? AND closed IS NULL ORDER BY opened DESC', app.device.code);
 
@@ -15,7 +16,8 @@ export function moveCash(app: App, amount: number, reason: string, staff: Staff)
   if (!Number.isSafeInteger(amount) || !amount) fail('Enter an amount.');
   if (!reason?.trim()) fail('Say what the cash is for.');
   if (amount < 0 && -amount > reportFor(app, { shift: shift!.uid }).expected) fail('There is not that much cash in the drawer.');
-  app.db.insert('cash_move', { uid: randomUUID(), shift_uid: shift!.uid, at: app.now(), amount, reason: reason.trim(), staff_name: staff.name, synced: app.device.mode === 'till' ? 0 : 1 });
+  const move = { uid: randomUUID(), shift_uid: shift!.uid, at: app.now(), amount, reason: reason.trim(), staff_name: staff.name, synced: app.device.mode === 'till' ? 0 : 1 };
+  app.db.tx(() => { app.db.insert('cash_move', move); if (amount < 0) watch(app, move); });
 }
 /** The X report while a till is open; frozen as the Z report when it closes. Contents follow TIS specification 15.1 and 16.1. */
 export function reportFor(app: App, by: { shift: string }): Row {

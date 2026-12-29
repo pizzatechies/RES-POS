@@ -74,6 +74,24 @@ Scanners that only offer the USB "HID POS" or "OPOS" mode have to be switched to
 
 Pizza RES-POS can keep the points itself, or use the supermarket's existing system: **Settings, Points, Another points system**. The other system needs a web API that can look up a card, add points and use points. Enter its address, key and paths, then **Test the connection**. `{{card}}`, `{{points}}`, `{{amount}}` and `{{receipt}}` are filled in. Most supermarket chains do not publish such an API, so the chain has to agree and give you its address and a key. Points earned during an outage are queued and sent later, each with an `Idempotency-Key` so a repeat can be ignored.
 
+## Ojo Sentinels
+
+Pizza RES-POS can report to Ojo Sentinels, which checks the tills against cameras, stock and payments. It is off until you connect it, and the app works the same with or without it: selling never waits for Ojo Sentinels.
+
+1. In Ojo Sentinels, sign in as the owner and open **Setup, Payment & till feeds**. Add a **Till system**, choose the store, and copy the address. Each shop needs its own.
+2. On the shop computer, open **Settings, Ojo Sentinels**, paste the address and press **Connect**. The address is checked first, and nothing is recorded there by the check. Other tills need no setup: the shop computer reports for all of them.
+3. Use the same staff names in both, so that Ojo Sentinels knows who was at the till. The tills appear there as `T1`, `T2` and so on.
+
+**What is sent:** every sale and refund (receipt number, till, cashier, time, amount and how it was paid, with the M-Pesa code) and cash taken out of the drawer. A sale paid in two ways is sent as two parts, and a tip counts as money taken, so cash, M-Pesa and card each add up. Customer details are never sent. Sales made before connecting are not sent, unless one of them is refunded.
+
+**Products:** off at first. Turn on **Also send the products on each sale** once your products are in Ojo Sentinels with the same codes or barcodes, because it holds any sale with a product it does not know until you review it. Restaurants usually leave this off, since dishes have no stock of their own. Ojo Sentinels counts whole units, so 0.35 kg does not lower its stock.
+
+**When it cannot be reached,** sales wait on the shop computer and go out in order later. Ojo Sentinels counts a sale twice if it is sent twice, so a sale that was cut off halfway is listed under **Needs a look** and is only sent again if you say so.
+
+**Locking a till in Ojo Sentinels does not stop the till here.** The sale goes through, Ojo Sentinels raises its alert, and the sale is listed under **Needs a look**. To stop someone from selling, switch them off in **Settings, Staff and roles**.
+
+**KRA:** let only one system send invoices. When eTIMS is on here, keep KRA off **Live** in Ojo Sentinels, or every sale is reported to KRA twice.
+
 ## KRA eTIMS receipts (Kenya)
 
 **Before live use, Pizza Technologies must be certified by KRA as a third-party integrator**, or the shop must be approved to integrate its own system. Start at the eTIMS portal; the contact is timsupport@kra.go.ke.

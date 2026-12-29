@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomInt } from 'node:crypto';
 import type { Row } from './db.ts';
 import { type App, ApiError, fail } from './app.ts';
 import { record, type SaleBundle } from './sales.ts';
+import { watch } from './ojo.ts';
 
 const hash = (t: string) => createHash('sha256').update(t).digest('hex');
 const pick = (r: Row, keys: string[]) => Object.fromEntries(keys.filter((k) => r[k] !== undefined).map((k) => [k, r[k]]));
@@ -65,7 +66,7 @@ export class ShopSide {
         if (record(this.app, { sale, items: b.items.map((i) => pick(i, ITEM)), payments: b.payments.map((p) => pick(p, PAY)) })) fresh.push(sale.uid);
       }
       for (const s of body.shifts ?? []) db.insert('shift', { ...pick(s, SHIFT), till: till.code, synced: 1 }, 'INSERT OR REPLACE');
-      for (const m of body.moves ?? []) db.insert('cash_move', { ...pick(m, MOVE), synced: 1 }, 'INSERT OR IGNORE');
+      for (const m of body.moves ?? []) if (db.insert('cash_move', { ...pick(m, MOVE), synced: 1 }, 'INSERT OR IGNORE').changes && m.amount < 0) watch(this.app, m);
     });
     return fresh;
   }

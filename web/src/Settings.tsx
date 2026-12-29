@@ -3,7 +3,7 @@ import { LANGUAGES, wordsFor } from '../../shared/words.ts';
 import { WORDS } from '../../shared/wordlist.ts';
 import { KENYA_TAXES, PERMS, serves, TILL_ACTIONS, type Perm, type Settings } from '../../shared/settings.ts';
 import { buildReceipt } from '../../shared/receipt.ts';
-import { api, Check, Dialog, dress, Field, MoneyInput, useCore, useLoad, type Row } from './core.tsx';
+import { api, Check, Dialog, dress, Field, MoneyInput, useCore, useLive, useLoad, type Row } from './core.tsx';
 import { Paper, printPaper } from './Receipt.tsx';
 import { ItemClass } from './Products.tsx';
 import { countries, currencies, Kinds } from './Setup.tsx';
@@ -13,7 +13,7 @@ import { cablesWork, connectCable, forgetCable, listPorts, useCable, type Cable 
 import { beep, useScan } from './scan.ts';
 import { gtinOk, type Scan } from '../../shared/scanner.ts';
 
-const SECTIONS: [string, string, Perm, () => ReactNode][] = [['shop', 'Shop', 'settings', Shop], ['look', 'Look', 'settings', Look], ['floor', 'Tables and tips', 'settings', Dining], ['kitchen', 'Kitchen', 'settings', Stations], ['till', 'Till screen', 'settings', TillScreen], ['money', 'Money and tax', 'settings', MoneyTax], ['pay', 'Payment types', 'settings', Payments], ['receipt', 'Receipt', 'settings', ReceiptLook], ['printer', 'Printer', 'settings', Printer], ['scanner', 'Scanner', 'settings', Scanner], ['points', 'Points', 'settings', Points], ['etims', 'KRA eTIMS', 'settings', Etims],
+const SECTIONS: [string, string, Perm, () => ReactNode][] = [['shop', 'Shop', 'settings', Shop], ['look', 'Look', 'settings', Look], ['floor', 'Tables and tips', 'settings', Dining], ['kitchen', 'Kitchen', 'settings', Stations], ['till', 'Till screen', 'settings', TillScreen], ['money', 'Money and tax', 'settings', MoneyTax], ['pay', 'Payment types', 'settings', Payments], ['receipt', 'Receipt', 'settings', ReceiptLook], ['printer', 'Printer', 'settings', Printer], ['scanner', 'Scanner', 'settings', Scanner], ['points', 'Points', 'settings', Points], ['etims', 'KRA eTIMS', 'settings', Etims], ['ojo', 'Ojo Sentinels', 'settings', OjoSentinels],
   ['staff', 'Staff and roles', 'staff', Staff], ['tills', 'Tills and phones', 'settings', Tills], ['words', 'Words', 'settings', Words], ['backup', 'Backups', 'settings', Backups]];
 
 export function SettingsPage({ at: open }: { at?: string }) {
@@ -143,6 +143,28 @@ function Etims() {
       <Picture label={t('KRA logo for receipts')} hint={t('KRA requires its official logo. Use the file KRA gives you.')} value={d.etims.kraLogo} onChange={(kraLogo) => put({ kraLogo })} />{bar}</Section>}
     {!!wait.data?.sales.length && <Section title={t('Waiting for KRA')}><div className="table"><table><tbody>{wait.data.sales.map((r: Row) => <tr key={r.uid}><td><b className="num">{r.no}</b><div className="soft">{r.sig_error}</div></td><td><State s={r} /></td><td className="r">{cash(r.total)}</td><td className="r"><button className="btn small" disabled={!!busy} onClick={() => run(r.uid, () => api('POST', `/api/etims/sign/${r.uid}`, {}))}>{t('Send again')}</button></td></tr>)}</tbody></table></div></Section>}
     {wait.data?.jobs.filter((j: Row) => j.error).map((j: Row) => <p key={j.kind} className="note bad">{j.kind === 'points' ? t('Points waiting to be sent') : t('Stock changes waiting for KRA')}: {j.n}. {j.error}</p>)}
+  </>;
+}
+/** The link to Ojo Sentinels. Everything else works the same with or without it. */
+function OjoSentinels() {
+  const { t, s, attempt, reload, say, cash } = useCore(), o = useLive<Row>('/api/ojo'), { d, set, bar } = useDraft('ojo'), [url, setUrl] = useState(''), [busy, setBusy] = useState(false), v = o.data, when = (n: number) => new Date(n).toLocaleString(s.locale, { dateStyle: 'medium', timeStyle: 'short' });
+  const run = async (fn: () => Promise<unknown>, done?: string) => { setBusy(true); const r = await attempt(fn); if (r) { await reload(); await o.load(); if (done) say(done); } setBusy(false); return r; };
+  if (!v) return null;
+  const decide = (at: 'again' | 'leave', uids?: string[]) => run(() => api('POST', `/api/ojo/${at}`, { uids }));
+  return <>
+    <Section title={t('Ojo Sentinels')} hint={t('Reports every sale, refund and cash taken out, so Ojo Sentinels can check them against your cameras, stock and payments. The till works the same without it.')}>
+      <p className={`note ${v.on ? (v.error ? 'bad' : 'good') : ''}`}>{v.on ? <>{v.error ? `${t(v.error)} ${t('Selling carries on, and sales are sent later.')}` : `${t('Connected to')} ${v.host}.`}{v.waiting > 0 && ` ${t('Waiting to be sent')}: ${v.waiting}.`}{v.last > 0 && ` ${t('Last sent')}: ${when(v.last)}.`}</> : t('Not connected. Nothing is being sent.')}</p>
+      {(!v.on || v.error) && <form className="form" onSubmit={async (e) => { e.preventDefault(); if (await run(() => api('POST', '/api/ojo', { url }), t('Ojo Sentinels is connected'))) setUrl(''); }}>
+        <Field label={t('Address for this shop')} hint={t('In Ojo Sentinels, open Setup, then Payment & till feeds. Add a Till system, choose the store, and copy the address. It works like a password, so it is not shown again here.')}><input type="password" autoComplete="off" dir="ltr" placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} /></Field>
+        <button className="btn main" style={{ justifySelf: 'start' }} disabled={!url.trim() || busy}>{busy ? t('Checking') : t('Connect')}</button></form>}
+      {v.on && <div className="bar"><button className="btn" disabled={busy} onClick={() => run(() => api('DELETE', '/api/ojo'), t('Ojo Sentinels is disconnected'))}>{t('Disconnect')}</button></div>}</Section>
+    {v.on && <Section title={t('What is sent')}><p className="soft">{t('Receipt number, till, cashier, amount and how it was paid. Customer details are never sent.')}</p>
+      <Check label={t('Also send the products on each sale')} value={d.ojo.items} onChange={(items) => set({ ojo: { ...d.ojo, items } })} /><p className="soft">{t('Turn this on once your products are in Ojo Sentinels with the same codes or barcodes. It holds any sale with a product it does not know until you review it.')}</p>
+      {s.country === 'KE' && <p className={`note ${s.etims.on ? 'bad' : ''}`}>{t('Let only one system send invoices to KRA. When eTIMS is on here, keep KRA off Live in Ojo Sentinels, or every sale is reported twice.')}</p>}{bar}</Section>}
+    {v.stuck > 0 && <Section title={t('Needs a look')} hint={t('Ojo Sentinels counts a sale twice if it is sent twice, so these are not sent again until you say so.')}>
+      {v.stuck > 1 && <div className="bar"><button className="btn" disabled={busy} onClick={() => decide('again')}>{t('Send all again')}</button><button className="btn" disabled={busy} onClick={() => decide('leave')}>{t('Clear the list')}</button></div>}
+      <div className="table"><table><tbody>{v.list.map((r: Row) => <tr key={r.uid}><td><b className="num">{r.no ?? t('Cash out')}</b><div className="soft">{[r.at && when(r.at), r.staff, r.reason].filter(Boolean).join(', ')}</div><div>{r.state === 'unsure' ? t('This may have arrived already. Look for it in Ojo Sentinels first.') : `${t('Not accepted')}: ${t(r.note ?? '')}`}</div>
+        <div className="bar" style={{ marginTop: 8 }}><button className="btn small" disabled={busy} onClick={() => decide('again', [r.uid])}>{t('Send again')}</button><button className="btn small" disabled={busy} onClick={() => decide('leave', [r.uid])}>{r.state === 'unsure' ? t('It arrived') : t('Leave it')}</button></div></td><td className="r">{cash(r.kind === 'sale' ? r.total : -r.total)}</td></tr>)}</tbody></table></div></Section>}
   </>;
 }
 function Staff() {

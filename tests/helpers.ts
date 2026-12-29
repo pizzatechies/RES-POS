@@ -79,3 +79,34 @@ export async function etimsShop(kra: Awaited<ReturnType<typeof fakeKra>>, x: any
   await s.post('/api/shift/open', { float: 100000 });
   return s;
 }
+
+/** Stands in for Ojo Sentinels in tests only. It answers the way the real one does, and like the real one it records a repeated sale twice. */
+export async function fakeOjo(x: { store?: boolean; known?: string[] } = {}) {
+  const o = { got: [] as any[], calls: 0, mode: 'up' as 'up' | 'cut' | 'busy' | 'broken' | 'gone' | 'page', locked: new Set<string>(), known: x.known, url: '', port: 0, close: () => { server.closeAllConnections(); server.close(); }, sales: () => o.got.filter((t) => t.kind !== 'cash_drop') };
+  const one = (b: any) => {
+    if (x.store === false || typeof b.amount !== 'number' || !b.cashier || !b.kind) return { status: 422, detail: '1 validation error for TransactionIn' };
+    if (!['sale', 'refund', 'void', 'discount', 'cash_drop', 'payout'].includes(b.kind)) return { status: 422, detail: "kind must be one of ['cash_drop', 'discount', 'payout', 'refund', 'sale', 'void']" };
+    if (o.locked.has(b.register_id)) return { status: 423, detail: `Register ${b.register_id} is locked` };
+    o.got.push(b);
+    const strange = o.known && (b.items ?? []).find((i: any) => !o.known!.includes(i.sku) && !o.known!.includes(i.barcode));
+    return strange ? { status: 202, id: o.got.length, tx_status: 'held', detail: `Unregistered product(s): ${strange.sku}. Sale suspended pending owner review.` } : { status: 201, id: o.got.length, tx_status: 'completed' };
+  };
+  const server = createServer(async (req, res) => {
+    let raw = ''; for await (const c of req) raw += c;
+    o.calls++;
+    const send = (code: number, b: any) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(b)); };
+    if (o.mode === 'busy') return send(503, { detail: 'busy' });
+    if (o.mode === 'page') return void res.end('<html>Welcome to the wifi</html>');
+    if (o.mode === 'gone' || req.url !== '/api/hooks/acme.k3secret/pos') return send(404, { detail: 'not found' });
+    const list = JSON.parse(raw);
+    if (o.mode === 'broken' && list.length) return send(500, { detail: 'Internal Server Error' });
+    const results = list.map(one), recorded = results.filter((r: any) => r.status < 300).length;
+    if (o.mode === 'cut' && list.length) return void req.socket.destroy();
+    send(recorded || !results.length ? 200 : 422, { recorded, results });
+  }).listen(0, '127.0.0.1');
+  await new Promise((r) => server.once('listening', r));
+  o.port = (server.address() as any).port; o.url = `http://127.0.0.1:${o.port}/api/hooks/acme.k3secret/pos`;
+  return o;
+}
+/** Sends what is waiting for Ojo Sentinels now, without the pause that follows a failure. */
+export const sendOjo = async (s: Pick<Shop, 'run'>) => { const o = s.run.service.ojo; await o.now; o.hurry(); await o.run(); };

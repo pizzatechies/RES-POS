@@ -47,7 +47,7 @@ export function routes(v: Service): Route[] {
   on('POST /api/join', { open: true }, async (c) => { local(c.req); if (app.device.mode !== 'new') fail('This computer is already set up.', 409); await till.join(c.body.url, c.body.code, c.body.name); return { ok: true }; });
   on('POST /api/login', { open: true }, (c) => { const r = auth.login(Number(c.body.id), String(c.body.pin)); c.res.setHeader('Set-Cookie', `pos=${r.token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=57600`); return r.staff; });
   on('POST /api/logout', { open: true }, (c) => { auth.logout(c.token); return {}; });
-  on('GET /api/status', { open: true }, () => status(v));
+  on('GET /api/status', { open: true }, (c) => status(v, c.staff));
   on('POST /api/approve', {}, (c) => auth.approve(String(c.body.pin), Number(c.body.id), c.body.perm));
 
   // Selling: always answered by this computer, so a till keeps working alone.
@@ -180,6 +180,11 @@ export function routes(v: Service): Route[] {
   office('PUT /api/settings', 'settings', (c) => saveSettings(v, c.body, c.staff));
   office('PUT /api/loyalty/key', 'settings', (c) => { app.db.setSecret('loyaltyKey', String(c.body.key ?? '')); return {}; });
   office('POST /api/loyalty/test', 'settings', async (c) => (await v.loyalty.member(String(c.body.card))) ?? fail('The points system answered, but it does not know that card.', 404));
+  office('GET /api/ojo', 'settings', () => v.ojo.view());
+  office('POST /api/ojo', 'settings', (c) => v.ojo.connect(c.body.url));
+  office('DELETE /api/ojo', 'settings', () => v.ojo.disconnect());
+  office('POST /api/ojo/again', 'settings', (c) => v.ojo.again(c.body.uids));
+  office('POST /api/ojo/leave', 'settings', (c) => v.ojo.leave(c.body.uids));
   office('GET /api/tills', 'settings', () => ({ tills: app.db.all('SELECT id,name,code,seen FROM till WHERE active=1'), share: app.device.share, addresses: addresses(app.status.port) }));
   office('POST /api/tills/code', 'settings', () => shop.newCode());
   office('DELETE /api/tills/:id', 'settings', (c) => { app.db.run('UPDATE till SET active=0 WHERE id=?', Number(c.p.id)); return {}; });
@@ -217,18 +222,21 @@ const HANDLED = Symbol();
 let VERSION = '1.0.0';
 export const setVersion = (s: string) => { VERSION = s; };
 
-function status(v: Service) {
+function status(v: Service, staff: Staff | null) {
   const { app } = v, n = (sql: string) => app.db.get(sql)!.n, { relisten, port, ...rest } = app.status;
   return {
     ...rest, mode: app.device.mode, unsent: n('SELECT count(*) n FROM sale WHERE synced=0'),
     etims: { on: app.settings.etims.on, ...app.status.etims, waiting: n("SELECT count(*) n FROM sale WHERE sig_state='pending'"), rejected: n("SELECT count(*) n FROM sale WHERE sig_state='rejected'") },
     kitchen: serves(app.settings) ? K.stuckPrinters(app) : [],
+    // Only for the owner: a cashier has no need to know that nobody is watching.
+    ...(v.ojo.on && staff?.perms.includes('settings') ? { ojo: { ok: !v.ojo.error, stuck: n("SELECT count(*) n FROM ojo WHERE state IN ('unsure','refused')") } } : {}),
     importing: v.importer.progress?.state === 'running' ? v.importer.progress : null,
   };
 }
 function saveSettings(v: Service, patch: Partial<Settings>, staff: Staff) {
   const s = v.app.settings, next = { ...s, ...patch };
   if ('etims' in patch) next.etims = { ...s.etims, offline: patch.etims!.offline, taxable: patch.etims!.taxable, itemClass: patch.etims!.itemClass, kraLogo: patch.etims!.kraLogo };
+  if ('ojo' in patch) next.ojo = { ...s.ojo, items: !!patch.ojo!.items };
   if (!next.shop.name.trim()) fail('Give the business a name.');
   if (!['shop', 'restaurant', 'both'].includes(next.business.type)) fail('Choose what kind of business this is.');
   if (serves(next) && !serves(s)) { const x = restaurantStart(wordsFor(next), next.roles); next.roles = x.roles!; if (!next.kitchen.stations.length) next.kitchen = x.kitchen!; if (!next.dining.notes.length) next.dining = x.dining!; }

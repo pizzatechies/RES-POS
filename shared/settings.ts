@@ -59,6 +59,7 @@ export const defaults = {
     pin: '', branch: '00', serial: '', offline: 'stop' as 'stop' | 'later', taxable: 'inclusive' as 'inclusive' | 'net',
     itemClass: '', kraLogo: '', cuId: '', taxpayer: '', ready: false,
   },
+  ojo: { on: false, items: false, host: '' },
   roles: [
     { id: 'admin', name: 'Owner', perms: Object.keys(PERMS) as Perm[] },
     { id: 'manager', name: 'Manager', perms: ['sell', 'discount', 'price', 'refund', 'drawer', 'cash', 'products', 'stock', 'customers', 'reports'] },

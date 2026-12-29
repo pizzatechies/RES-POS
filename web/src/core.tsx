@@ -113,6 +113,7 @@ export function Footer() {
         {scanner.cable && !scanner.on && bad(t('Scanner not connected'))}
         {status.kitchen?.map((k: Row) => <span key={k.name} className="badtext">{k.name}: {t('printer not answering')}</span>)}
         {status.backup?.ok === false && bad(t('Backup failed'))}
+        {status.ojo && (!status.ojo.ok ? bad(t('Ojo Sentinels is not connected')) : status.ojo.stuck > 0 && bad(`${t('Ojo Sentinels needs a look')}: ${status.ojo.stuck}`))}
         <span>{boot.device.name}</span>
       </div>}
     </footer>

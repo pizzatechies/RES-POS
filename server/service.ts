@@ -5,18 +5,19 @@ import { Etims } from './etims.ts';
 import { Importer } from './importer.ts';
 import { addJob, Jobs } from './jobs.ts';
 import { Loyalty } from './loyalty.ts';
+import { Ojo } from './ojo.ts';
 import { sendTicket } from './kitchen.ts';
 import { claim, release, type Bill } from './orders.ts';
 import { ShopSide, TillSide } from './sync.ts';
 import { checkout, getSale, refund, type CheckoutIn, type RefundIn } from './sales.ts';
 
-/** Ties a sale to everything around it: the shop computer, KRA and the points system. */
+/** Ties a sale to everything around it: the shop computer, KRA, the points system and Ojo Sentinels. */
 export class Service {
-  app: App; auth: Auth; etims: Etims; loyalty: Loyalty; jobs: Jobs; tickets: Jobs; importer: Importer; shop: ShopSide; till: TillSide;
+  app: App; auth: Auth; etims: Etims; loyalty: Loyalty; jobs: Jobs; tickets: Jobs; ojo: Ojo; importer: Importer; shop: ShopSide; till: TillSide;
   constructor(dir: string) {
     this.app = new App(dir);
     this.auth = new Auth(this.app); this.etims = new Etims(this.app); this.loyalty = new Loyalty(this.app);
-    this.importer = new Importer(this.app); this.shop = new ShopSide(this.app); this.till = new TillSide(this.app);
+    this.ojo = new Ojo(this.app); this.importer = new Importer(this.app); this.shop = new ShopSide(this.app); this.till = new TillSide(this.app);
     this.jobs = new Jobs(this.app, { 'kra-stock': (p) => this.etims.stock(p), points: (p) => this.loyalty.earn(p) });
     // Paper for the kitchen has its own queue: a cook waits seconds, not minutes, and one silent printer never holds up another.
     this.tickets = new Jobs(this.app, { kitchen: (p) => sendTicket(this.app, p) }, { slowest: 15_000, line: (p) => p.station });
@@ -65,7 +66,7 @@ export class Service {
   }
   async settle(uid: string) {
     if (this.till.active) { const sent = this.till.push().catch(() => {}); if (this.etims.on) await sent; return; }
-    this.points(uid);
+    this.points(uid); this.ojo.kick();
     if (getSale(this.app, uid)?.sig_state === 'pending') await this.etims.sign(uid);
   }
   /** Queues points for an outside system. The queue sends each one until it is accepted. */
@@ -80,6 +81,7 @@ export class Service {
   async receive(till: Row, body: Row) {
     const uids = this.shop.take(till, body);
     for (const u of uids) this.points(u);
+    this.ojo.kick();
     const waiting = this.etims.on ? this.app.db.all("SELECT uid FROM sale WHERE sig_state='pending' AND uid IN (SELECT value FROM json_each(?))", JSON.stringify(uids)) : [];
     for (const w of waiting) if ((await this.etims.sign(w.uid))?.sig_state === 'pending') break;
     return { sigs: this.shop.signatures([...(body.sales ?? []).map((b: Row) => b.sale.uid), ...(body.waiting ?? [])].slice(0, 200)) };

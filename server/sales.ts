@@ -5,6 +5,7 @@ import { getProduct, moveStock, readScaleLabel, scan, tellKra } from './products
 import { choose, extras, takes, type Mod, type Use } from './menu.ts';
 import { applySale, orderNo, type Bill } from './orders.ts';
 import { openShift } from './shifts.ts';
+import { watch } from './ojo.ts';
 import { cashRound, priceCart, type Discount, type Totals } from '../shared/calc.ts';
 import { serves, type OrderKind, type PayMethod } from '../shared/settings.ts';
 
@@ -175,6 +176,7 @@ export function record(app: App, b: SaleBundle): boolean {
   if (app.device.mode !== 'till') {
     if (used.length) tellKra(app, `U${b.sale.uid}`, sign > 0 ? '14' : '05', used, { name: b.sale.staff_name });
     if (b.sale.order_uid && sign > 0) applySale(app, b);
+    watch(app, b.sale);
   }
   return true;
 }

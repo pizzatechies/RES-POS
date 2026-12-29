@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { execSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { start } from '../../server/main.ts';
-import { fakeKra } from '../helpers.ts';
+import { fakeKra, fakeOjo } from '../helpers.ts';
 
 const need = createRequire(import.meta.url);
 let playwright; try { playwright = need('playwright'); } catch { playwright = need(join(execSync('npm root -g').toString().trim(), 'playwright')); }
@@ -142,6 +142,22 @@ flow('etims', async (u) => {
     kra.dropReply = true; await u.scan('6161100600012'); await page.keyboard.press('F9'); await u.btn('Finish sale').click(); await u.dlg().getByText('KRA has not signed this receipt yet').waitFor(); assert.equal(await u.dlg().locator('.paper').count(), 0); assert.equal(await page.evaluate(() => window.printed), 1); await u.shot('43-waiting'); await u.dlg().getByText('SCU INFORMATION').waitFor({ timeout: 12000 }); await page.waitForFunction(() => window.printed === 2);
     assert.deepEqual(kra.sales().map((x) => x.invcNo), [1, 2, 2]);
   } finally { kra.close(); }
+});
+flow('ojo', async (u) => {
+  const { page } = u, ojo = await fakeOjo(), foot = page.locator('footer'), again = async () => { await u.run.service.ojo.now; u.run.service.ojo.hurry(); await u.run.service.ojo.run(); }, sell = async () => { await u.go('Till'); await u.scan('6161100600012'); await u.btn('Card').click(); await u.btn('Finish sale').click(); await u.dlg().getByText('Sale done').waitFor(); await u.btn('Next customer').click(); }, look = async () => { await u.go('Settings'); await page.getByRole('tab', { name: 'Ojo Sentinels' }).click(); };
+  try {
+    await u.setup(); await look(); await page.getByText('Not connected. Nothing is being sent.').waitFor(); await u.shot('45-ojo-off');
+    const at = page.getByLabel('Address for this shop'); await at.fill(ojo.url.replace('/pos', '/bank')); await u.btn('Connect').click(); await page.getByText('That address is not for a till').waitFor();
+    await at.fill(ojo.url); await u.btn('Connect').click(); await page.getByText(`Connected to 127.0.0.1:${ojo.port}.`).waitFor(); assert.ok(!(await page.content()).includes('k3secret'));
+    await page.getByLabel('Also send the products on each sale').check(); await u.btn('Save changes').click(); await page.getByText('Saved').waitFor();
+    await u.go('Till'); await u.scan('6161100600012'); await u.btn('Card').click(); await u.openTill(); await u.btn('Finish sale').click(); await u.dlg().getByText('Sale done').waitFor(); await u.btn('Next customer').click(); await again(); assert.equal(ojo.got[0].items[0].barcode, '6161100600012');
+    await look(); await page.getByText('Last sent').waitFor(); await u.shot('46-ojo-on'); await u.wide();
+    ojo.mode = 'busy'; await sell(); await foot.getByText('Ojo Sentinels is not connected').waitFor(); await look(); await page.getByText('Selling carries on, and sales are sent later. Waiting to be sent: 1.').waitFor(); await u.shot('47-ojo-down');
+    ojo.mode = 'up'; ojo.locked.add('T1'); await again(); await foot.getByText('Ojo Sentinels needs a look: 1').waitFor(); await page.getByText('Not accepted: Register T1 is locked').waitFor();
+    ojo.locked.clear(); ojo.mode = 'cut'; await sell(); await again(); ojo.mode = 'up'; await again(); await look(); await page.getByText('This may have arrived already.').waitFor(); await u.shot('48-ojo-look'); await u.wide(); await page.setViewportSize({ width: 390, height: 844 }); await page.getByRole('heading', { name: 'Needs a look' }).scrollIntoViewIfNeeded(); await u.shot('49-ojo-phone'); await u.wide(); await page.setViewportSize({ width: 1366, height: 800 });
+    await u.btn('It arrived').click(); await page.getByText('This may have arrived already.').waitFor({ state: 'detached' }); await u.btn('Send again').click(); await page.getByRole('heading', { name: 'Needs a look' }).waitFor({ state: 'detached' }); await again(); assert.equal(ojo.got.length, 3);
+    await u.btn('Disconnect').click(); await page.getByText('Not connected. Nothing is being sent.').waitFor(); await sell(); assert.equal(ojo.got.length, 3);
+  } finally { ojo.close(); }
 });
 flow('phone', async (u) => {
   const { page } = u; await u.setup(); await u.wide(); await u.shot('50-phone'); await page.locator('.tile', { hasText: 'Avocado' }).click(); await page.locator('.swap').getByRole('button', { name: /Sale/ }).click(); await page.locator('.board').waitFor(); await u.shot('51-phone-sale'); await u.btn('Cash').click(); await u.openTill('0'); await u.btn('Finish sale').click(); await u.dlg().getByText('Sale done').waitFor(); await u.btn('Next customer').click();
